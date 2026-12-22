@@ -15,7 +15,7 @@ const LEVELS = {
     thumb: '/crash.png',
     tkpImg: '/crash.png',
     hasVideoIntro: true,
-    videoSrc: '/kecelakaan-pesawat.MOV',
+    videoSrc: '/kecelakaan-pesawat.mp4',
     shortDesc:
       'Evakuasi kecelakaan pesawat di sektor selatan. Identifikasi korban tak dikenal lewat analisis DNA gigi dan tulang.',
     introDialogues: [
