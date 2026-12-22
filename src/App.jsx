@@ -417,7 +417,7 @@ export default function App() {
                       Mystery Lab: Forensic Investigation
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                      Pecahkan Case 001 (The Unknown Victim) dengan mencari barang bukti di TKP, simulasi lab DNA POV ATLM, dan mencocokkan profil keluarga.
+                      Uji insting investigatormu di 2 kasus berbeda: kumpulkan bukti tersembunyi di TKP, analisis sampel DNA secara interaktif, dan pecahkan setiap misteri untuk membuka level berikutnya.
                     </p>
                   </div>
                 </div>

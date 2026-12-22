@@ -2,11 +2,246 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import confetti from 'canvas-confetti';
 
+const STORAGE_LVL1_KEY = 'mystery_lab_level1_solved';
+const STORAGE_LVL2_KEY = 'mystery_lab_level2_solved';
+
+// === DATA 2 LEVEL KASUS ===
+const LEVELS = {
+  1: {
+    id: 1,
+    code: 'CASE #001',
+    title: 'Kecelakaan Pesawat',
+    subtitle: 'The Unknown Victim',
+    thumb: '/crash.png',
+    tkpImg: '/crash.png',
+    hasVideoIntro: true,
+    videoSrc: '/kecelakaan-pesawat.MOV',
+    shortDesc:
+      'Evakuasi kecelakaan pesawat di sektor selatan. Identifikasi korban tak dikenal lewat analisis DNA gigi dan tulang.',
+    introDialogues: [
+      {
+        speaker: 'Inspektur Raka',
+        role: 'Tim Evakuasi',
+        side: 'left',
+        text: 'Rekaman tadi memperlihatkan betapa parahnya benturan di sektor selatan. Kami menemukan beberapa bagian tubuh korban, namun identitasnya belum diketahui.',
+      },
+      {
+        speaker: 'Dr. Maya',
+        role: 'Kepala Lab Forensik',
+        side: 'right',
+        text: 'Tugasmu adalah mencari 6 barang bukti langsung di lokasi kecelakaan, membawanya ke Lab Forensik untuk analisis DNA, lalu mencocokkannya dengan data 3 keluarga pelapor.',
+      },
+      {
+        speaker: 'Inspektur Raka',
+        role: 'Tim Evakuasi',
+        side: 'left',
+        text: 'Buka Tablet Investigasi sekarang. Klik langsung objek barang bukti pada gambar TKP secepat mungkin untuk mendapatkan Combo Skor!',
+      },
+    ],
+    hiddenItems: [
+      { id: 'kain', name: 'Kain Denim', x: 23, y: 78, w: 13, h: 18, desc: 'Potongan kain denim tersangkut di batang kayu. Rentan kontaminasi.' },
+      { id: 'jam', name: 'Jam Tangan', x: 33, y: 86, w: 9, h: 11, desc: 'Jam tangan perak di atas batu, berhenti tepat saat benturan terjadi.' },
+      { id: 'kartu', name: 'Kartu ID Hangus', x: 45, y: 91, w: 10, h: 11, desc: 'Kartu identitas terbakar di lumpur, nama sudah tidak terbaca.' },
+      { id: 'koper', name: 'Koper Merah', x: 67, y: 73, w: 16, h: 19, desc: 'Koper merah terbuka tanpa label nama penumpang.' },
+      { id: 'tas', name: 'Tas Penumpang', x: 93, y: 72, w: 11, h: 15, desc: 'Tas biru di sisi kanan TKP, tidak ditemukan dokumen identitas.' },
+      { id: 'gigi', name: 'Gigi dan Tulang', x: 42, y: 38, w: 14, h: 18, desc: 'Ditemukan di area kabin yang terbuka. Sangat ideal untuk ekstraksi DNA forensik!' },
+    ],
+    labStep1Options: [
+      {
+        id: 'kain',
+        img: '/bukti-kain.png',
+        name: 'Kain Denim',
+        desc: 'Terbakar sebagian & rentan kontaminasi lingkungan.',
+        isCorrect: false,
+      },
+      {
+        id: 'gigi',
+        img: '/bukti-gigi.png',
+        name: 'Gigi dan Tulang',
+        desc: 'Enamel gigi dan jaringan tulang keras melindungi DNA dari panas ekstrem.',
+        isCorrect: true,
+      },
+      {
+        id: 'koper',
+        img: '/bukti-koper.png',
+        name: 'Koper Merah',
+        desc: 'Benda non-biologis, tidak ada jaringan sel korban.',
+        isCorrect: false,
+      },
+    ],
+    labStep1Success: 'Tepat! Gigi dan tulang adalah bagian tubuh paling stabil untuk ekstraksi DNA forensik.',
+    labStep1Error: 'Kurang tepat! Pilih jaringan biologis yang paling terlindungi dari panas dan kerusakan.',
+    pipettePrompt: 'Klik tabung di bawah untuk meneteskan ekstrak DNA dari gigi dan tulang!',
+    initialOrder: ['Amplifikasi PCR', 'Elektroforesis', 'Ekstraksi DNA', 'Kuantifikasi'],
+    identifyUnit: 'RS FORENSIK • UNIT DVI (DISASTER VICTIM IDENTIFICATION)',
+    identifyTitle: 'Monitor Pencocokan Profil DNA (STR)',
+    identifySampleLabel: 'SAMPEL KORBAN (NO. RM: DVI-001) — SCANNING',
+    identifySourceTag: 'BAHAN: GIGI DAN TULANG',
+    identifyBtnText: 'Konfirmasi Identitas',
+    victimWave: '0,40 20,40 30,8 40,40 70,40 85,16 98,40 135,40 150,6 165,40 195,40 208,20 220,40 240,40',
+    candidates: [
+      {
+        id: 'A',
+        badge: 'PEMBANDING #A',
+        sampleType: 'SWAB BUKAL',
+        name: 'Keluarga A (Andi Wijaya)',
+        note: 'Melaporkan anggota keluarga hilang di penerbangan sektor selatan.',
+        wave: '0,40 15,40 25,18 35,40 55,40 65,8 75,40 110,40 125,14 140,40 180,40 195,10 210,40 240,40',
+        isMatch: false,
+      },
+      {
+        id: 'B',
+        badge: 'PEMBANDING #B',
+        sampleType: 'SWAB BUKAL',
+        name: 'Keluarga B (Budi Santoso)',
+        note: 'Menyerahkan sampel DNA pembanding dari anak kandung korban.',
+        wave: '0,40 20,40 30,10 40,40 70,40 85,18 98,40 135,40 150,8 165,40 195,40 208,22 220,40 240,40',
+        isMatch: true,
+      },
+      {
+        id: 'C',
+        badge: 'PEMBANDING #C',
+        sampleType: 'SWAB BUKAL',
+        name: 'Keluarga C (Citra Lestari)',
+        note: 'Menyerahkan sampel DNA pembanding dari saudara kandung.',
+        wave: '0,40 40,40 55,10 70,40 100,40 115,22 130,40 165,40 180,12 195,40 220,40 230,26 240,40',
+        isMatch: false,
+      },
+    ],
+    solvedHeading: 'Korban Teridentifikasi: Budi Santoso (Keluarga B)',
+    solvedDesc:
+      'Kerja luar biasa, Investigator! Bukti dari TKP, analisis ekstraksi & PCR dari gigi dan tulang, serta pencocokan profil STR membuktikan hubungan biologis korban dengan Keluarga B.',
+  },
+  2: {
+    id: 2,
+    code: 'CASE #002',
+    title: 'Kasus Pembunuhan',
+    subtitle: 'Tragedi Ruang Kerja Tengah Malam',
+    thumb: '/tkp-pembunuhan.png',
+    tkpImg: '/tkp-pembunuhan.png',
+    hasVideoIntro: false,
+    videoSrc: '',
+    shortDesc:
+      'Pengusaha Hendra Kusuma ditemukan tewas di ruang kerjanya saat hujan deras. Ungkap pembunuhnya lewat jejak darah di TKP!',
+    introDialogues: [
+      {
+        speaker: 'Inspektur Raka',
+        role: 'Detektif Kriminal',
+        side: 'left',
+        text: 'Kasus berat, Investigator! Tengah malam tadi pengusaha Hendra Kusuma ditemukan tewas di ruang kerja pribadinya. Pintu terkunci dari dalam, dan surat wasiat barunya nyaris habis dibakar.',
+      },
+      {
+        speaker: 'Dr. Maya',
+        role: 'Kepala Lab Forensik',
+        side: 'right',
+        text: 'Menariknya, korban sempat melakukan perlawanan sebelum jatuh. Aku curiga pelaku ikut terluka dan meninggalkan jejak biologis di lantai ruang kerja ini.',
+      },
+      {
+        speaker: 'Inspektur Raka',
+        role: 'Detektif Kriminal',
+        side: 'left',
+        text: 'Kita punya 3 tersangka utama dengan alibi berbeda. Cari semua barang bukti di ruang kerja, proses DNA-nya di lab, dan tangkap pembunuh sebenarnya!',
+      },
+    ],
+    hiddenItems: [
+      { id: 'gelas', name: 'Gelas Anggur Pecah', x: 21, y: 84, w: 14, h: 15, desc: 'Pecahan gelas anggur merah di karpet—tanda terjadinya perkelahian mendadak.' },
+      { id: 'jam_meja', name: 'Jam Meja Retak', x: 13, y: 41, w: 9, h: 13, desc: 'Jam antik terjatuh dan berhenti di pukul 22.09, petunjuk waktu kejadian.' },
+      { id: 'belati', name: 'Belati Antik', x: 60, y: 53, w: 12, h: 10, desc: 'Belati koleksi milik korban di atas meja kerja yang diduga dipakai menyerang.' },
+      { id: 'darah', name: 'Bercak Darah Pelaku', x: 52, y: 87, w: 13, h: 12, desc: 'Tetesan darah segar di lantai kayu bukan milik korban—sumber DNA inti pelaku!' },
+      { id: 'wasiat', name: 'Surat Wasiat Terbakar', x: 78, y: 88, w: 15, h: 14, desc: 'Dokumen wasiat baru yang dibakar terburu-buru di dekat tempat sampah.' },
+      { id: 'sarung', name: 'Sarung Tangan Robek', x: 89, y: 75, w: 10, h: 11, desc: 'Sarung tangan kulit hitam dengan sayatan tajam di bagian telapak.' },
+    ],
+    labStep1Options: [
+      {
+        id: 'jam_meja',
+        img: '/bukti-jam.png',
+        name: 'Jam Meja Retak',
+        desc: 'Hanya menunjukkan perkiraan waktu kejadian, tidak mengandung sel DNA.',
+        isCorrect: false,
+      },
+      {
+        id: 'darah',
+        img: '/bukti-darah.png',
+        name: 'Swab Bercak Darah',
+        desc: 'Mengandung sel darah putih (leukosit) berinti yang kaya DNA pelaku.',
+        isCorrect: true,
+      },
+      {
+        id: 'wasiat',
+        img: '/bukti-wasiat.png',
+        name: 'Surat Wasiat Terbakar',
+        desc: 'Kertas terbakar dan penuh abu, DNA sangat terdegradasi.',
+        isCorrect: false,
+      },
+    ],
+    labStep1Success: 'Tepat! Swab bercak darah segar mengandung leukosit dengan DNA inti pelaku yang utuh.',
+    labStep1Error: 'Kurang tepat! Pilih sampel biologis segar yang menyimpan DNA inti pelaku.',
+    pipettePrompt: 'Klik tabung di bawah untuk meneteskan ekstrak DNA dari swab bercak darah!',
+    initialOrder: ['Kuantifikasi', 'Elektroforesis', 'Amplifikasi PCR', 'Ekstraksi DNA'],
+    identifyUnit: 'RS FORENSIK • UNIT DNA KRIMINAL',
+    identifyTitle: 'Pencocokan DNA TKP dengan 3 Tersangka',
+    identifySampleLabel: 'DNA BERCAK DARAH TKP (EVIDENCE #002) — SCANNING',
+    identifySourceTag: 'BAHAN: SWAB DARAH LANTAI',
+    identifyBtnText: 'Tangkap Pelaku',
+    victimWave: '0,40 25,40 38,14 50,40 80,40 92,6 105,40 130,40 144,20 158,40 190,40 205,9 220,40 240,40',
+    candidates: [
+      {
+        id: 'A',
+        badge: 'TERSANGKA #1',
+        sampleType: 'KEPONAKAN KORBAN',
+        name: 'Dimas Pratama',
+        note: 'Terlilit utang dan sempat bertengkar soal warisan sore hari sebelum kejadian.',
+        wave: '0,40 18,40 30,8 42,40 70,40 82,22 94,40 128,40 140,10 152,40 185,40 200,24 215,40 240,40',
+        isMatch: false,
+      },
+      {
+        id: 'B',
+        badge: 'TERSANGKA #2',
+        sampleType: 'SEKRETARIS PRIBADI',
+        name: 'Ratna Dewi',
+        note: 'Memegang kunci cadangan ruang kerja, mengaku lembur di ruang arsip lantai 1.',
+        wave: '0,40 40,40 52,16 64,40 95,40 110,12 125,40 155,40 168,8 182,40 210,40 222,18 234,40 240,40',
+        isMatch: false,
+      },
+      {
+        id: 'C',
+        badge: 'TERSANGKA #3',
+        sampleType: 'REKAN BISNIS',
+        name: 'dr. Arman Wijaya',
+        note: 'Mengaku pulang pukul 21.00, namun telapak tangan kanannya terlihat dibalut perban.',
+        wave: '0,40 25,40 38,16 50,40 80,40 92,8 105,40 130,40 144,22 158,40 190,40 205,11 220,40 240,40',
+        isMatch: true,
+      },
+    ],
+    solvedHeading: 'Pelaku Tertangkap: dr. Arman Wijaya (Tersangka #3)',
+    solvedDesc:
+      'Kasus pembunuhan terpecahkan! Profil STR dari bercak darah di lantai ruang kerja identik dengan dr. Arman Wijaya. Ia nekat menyerang korban untuk membakar surat wasiat baru yang mencabut sahamnya, namun telapak tangannya tersayat saat korban melawan.',
+  },
+};
+
 export default function ForensicGame({ onBackToMenu }) {
-  // 'intro' | 'tablet' | 'scene_tkp' | 'scene_lab' | 'scene_identify' | 'solved'
-  const [view, setView] = useState('intro');
+  // Progres permanen tersimpan di localStorage agar tetap terbuka meski keluar ke Materi
+  const [level1Solved, setLevel1Solved] = useState(() => {
+    try {
+      return localStorage.getItem(STORAGE_LVL1_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [level2Solved, setLevel2Solved] = useState(() => {
+    try {
+      return localStorage.getItem(STORAGE_LVL2_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [currentLevelId, setCurrentLevelId] = useState(1);
+  // 'level_select' | 'video_intro' | 'intro' | 'tablet' | 'scene_tkp' | 'scene_lab' | 'scene_identify' | 'solved'
+  const [view, setView] = useState('level_select');
   const [introIdx, setIntroIdx] = useState(0);
   const [typedText, setTypedText] = useState('');
+  const [videoError, setVideoError] = useState(false);
 
   const [totalScore, setTotalScore] = useState(0);
   const [displayScore, setDisplayScore] = useState(0);
@@ -14,64 +249,7 @@ export default function ForensicGame({ onBackToMenu }) {
   const [tkpDone, setTkpDone] = useState(false);
   const [labDone, setLabDone] = useState(false);
 
-  // === DIALOG INTRO ===
-  const introDialogues = [
-    {
-      speaker: 'Inspektur Raka',
-      role: 'Tim Evakuasi',
-      side: 'left',
-      text: 'Selamat datang di TKP, Investigator. Baru saja terjadi kecelakaan pesawat di sektor selatan. Kami menemukan beberapa bagian tubuh korban, namun identitasnya belum diketahui.',
-    },
-    {
-      speaker: 'Dr. Maya',
-      role: 'Kepala Lab Forensik',
-      side: 'right',
-      text: 'Tugasmu adalah mencari 6 barang bukti langsung di lokasi kecelakaan, membawanya ke Lab Forensik untuk analisis DNA, lalu mencocokkannya dengan data 3 keluarga pelapor.',
-    },
-    {
-      speaker: 'Inspektur Raka',
-      role: 'Tim Evakuasi',
-      side: 'left',
-      text: 'Buka Tablet Investigasi sekarang. Klik langsung objek barang bukti pada gambar TKP secepat mungkin untuk mendapatkan Combo Skor!',
-    },
-  ];
-
-  // Efek Typewriter Dialog Intro
-  useEffect(() => {
-    if (view !== 'intro') return;
-    const fullText = introDialogues[introIdx].text;
-    setTypedText('');
-    let i = 0;
-    const timer = setInterval(() => {
-      i++;
-      setTypedText(fullText.slice(0, i));
-      if (i >= fullText.length) clearInterval(timer);
-    }, 18);
-    return () => clearInterval(timer);
-  }, [introIdx, view]);
-
-  // Efek Rolling Score di HUD
-  useEffect(() => {
-    if (displayScore === totalScore) return;
-    const diff = totalScore - displayScore;
-    const step = Math.ceil(Math.abs(diff) / 8) * (diff > 0 ? 1 : -1);
-    const t = setTimeout(() => {
-      if (Math.abs(diff) <= Math.abs(step)) setDisplayScore(totalScore);
-      else setDisplayScore((prev) => prev + step);
-    }, 25);
-    return () => clearTimeout(t);
-  }, [totalScore, displayScore]);
-
-  // === HIDDEN OBJECT (KOORDINAT PAS DI ATAS GAMBAR crash.png) ===
-  const hiddenItems = [
-    { id: 'kain', name: 'Kain Denim', x: 23, y: 78, w: 13, h: 18, desc: 'Potongan kain denim tersangkut di batang kayu. Rentan kontaminasi.' },
-    { id: 'jam', name: 'Jam Tangan', x: 33, y: 86, w: 9, h: 11, desc: 'Jam tangan perak di atas batu, berhenti tepat saat benturan terjadi.' },
-    { id: 'kartu', name: 'Kartu ID Hangus', x: 45, y: 91, w: 10, h: 11, desc: 'Kartu identitas terbakar di lumpur, nama sudah tidak terbaca.' },
-    { id: 'koper', name: 'Koper Merah', x: 67, y: 73, w: 16, h: 19, desc: 'Koper merah terbuka tanpa label nama penumpang.' },
-    { id: 'tas', name: 'Tas Penumpang', x: 93, y: 72, w: 11, h: 15, desc: 'Tas biru di sisi kanan TKP, tidak ditemukan dokumen identitas.' },
-    { id: 'spesimen', name: 'Spesimen Gigi & Tulang', x: 42, y: 38, w: 14, h: 18, desc: 'Ditemukan di area kabin yang terbuka. Sangat ideal untuk ekstraksi DNA forensik!' },
-  ];
-
+  // === HIDDEN OBJECT STATE ===
   const [foundIds, setFoundIds] = useState([]);
   const [combo, setCombo] = useState(1);
   const [lastClickTime, setLastClickTime] = useState(0);
@@ -86,29 +264,94 @@ export default function ForensicGame({ onBackToMenu }) {
   const [labStep, setLabStep] = useState(1);
   const [labFeedback, setLabFeedback] = useState(null);
   const [wrongCardId, setWrongCardId] = useState(null);
-
-  // State POV ATLM Pipetting (Tahap 2)
   const [pipettePhase, setPipettePhase] = useState('idle'); // 'idle' | 'moving' | 'dropping' | 'done'
   const [isRunningPCR, setIsRunningPCR] = useState(false);
   const [pcrProgress, setPcrProgress] = useState(0);
 
-  // State Tahap 3 (Drag & Reorder langsung tukar posisi)
   const correctOrder = ['Ekstraksi DNA', 'Kuantifikasi', 'Amplifikasi PCR', 'Elektroforesis'];
-  const [orderedSteps, setOrderedSteps] = useState([
-    'Amplifikasi PCR',
-    'Elektroforesis',
-    'Ekstraksi DNA',
-    'Kuantifikasi',
-  ]);
+  const [orderedSteps, setOrderedSteps] = useState(LEVELS[1].initialOrder);
 
-  // === IDENTIFIKASI KELUARGA ===
-  const [wrongFamily, setWrongFamily] = useState(null);
+  // === IDENTIFIKASI STATE ===
+  const [wrongCandidate, setWrongCandidate] = useState(null);
 
+  const activeLevel = LEVELS[currentLevelId];
+
+  // Memulai level (reset state sesi untuk level yang dipilih)
+  const startLevel = (lvlId) => {
+    const cfg = LEVELS[lvlId];
+    setCurrentLevelId(lvlId);
+    setIntroIdx(0);
+    setTypedText('');
+    setVideoError(false);
+    setTotalScore(0);
+    setDisplayScore(0);
+    setStars(0);
+    setTkpDone(false);
+    setLabDone(false);
+    setFoundIds([]);
+    setCombo(1);
+    setLastClickTime(0);
+    setFloatingTexts([]);
+    setBursts([]);
+    setTkpShake(false);
+    setHintId(null);
+    setHintCooldown(false);
+    setLastClueInfo(null);
+    setLabStep(1);
+    setLabFeedback(null);
+    setWrongCardId(null);
+    setPipettePhase('idle');
+    setIsRunningPCR(false);
+    setPcrProgress(0);
+    setOrderedSteps([...cfg.initialOrder]);
+    setWrongCandidate(null);
+    setView(cfg.hasVideoIntro ? 'video_intro' : 'intro');
+  };
+
+  // Efek Typewriter Dialog Intro
+  useEffect(() => {
+    if (view !== 'intro') return;
+    const fullText = activeLevel.introDialogues[introIdx].text;
+    setTypedText('');
+    let i = 0;
+    const timer = setInterval(() => {
+      i++;
+      setTypedText(fullText.slice(0, i));
+      if (i >= fullText.length) clearInterval(timer);
+    }, 18);
+    return () => clearInterval(timer);
+  }, [introIdx, view, currentLevelId]);
+
+  // Efek Rolling Score di HUD
+  useEffect(() => {
+    if (displayScore === totalScore) return;
+    const diff = totalScore - displayScore;
+    const step = Math.ceil(Math.abs(diff) / 8) * (diff > 0 ? 1 : -1);
+    const t = setTimeout(() => {
+      if (Math.abs(diff) <= Math.abs(step)) setDisplayScore(totalScore);
+      else setDisplayScore((prev) => prev + step);
+    }, 25);
+    return () => clearTimeout(t);
+  }, [totalScore, displayScore]);
+
+  // Simpan progres saat level selesai + confetti
   useEffect(() => {
     if (view === 'solved') {
       confetti({ particleCount: 160, spread: 90, origin: { y: 0.55 } });
+      try {
+        if (currentLevelId === 1) {
+          localStorage.setItem(STORAGE_LVL1_KEY, 'true');
+          setLevel1Solved(true);
+        } else if (currentLevelId === 2) {
+          localStorage.setItem(STORAGE_LVL2_KEY, 'true');
+          setLevel2Solved(true);
+        }
+      } catch {
+        if (currentLevelId === 1) setLevel1Solved(true);
+        if (currentLevelId === 2) setLevel2Solved(true);
+      }
     }
-  }, [view]);
+  }, [view, currentLevelId]);
 
   const spawnFloat = (x, y, text, isError = false) => {
     const id = Date.now() + Math.random();
@@ -135,7 +378,7 @@ export default function ForensicGame({ onBackToMenu }) {
     setTotalScore((prev) => prev + pts);
     setFoundIds((prev) => {
       const next = [...prev, item.id];
-      if (next.length === hiddenItems.length) {
+      if (next.length === activeLevel.hiddenItems.length) {
         setTkpDone(true);
         setStars((s) => Math.max(s, 1));
       }
@@ -161,7 +404,7 @@ export default function ForensicGame({ onBackToMenu }) {
 
   const triggerHint = () => {
     if (hintCooldown) return;
-    const remaining = hiddenItems.filter((i) => !foundIds.includes(i.id));
+    const remaining = activeLevel.hiddenItems.filter((i) => !foundIds.includes(i.id));
     if (remaining.length === 0) return;
     setHintId(remaining[0].id);
     setHintCooldown(true);
@@ -178,13 +421,10 @@ export default function ForensicGame({ onBackToMenu }) {
     setTimeout(() => setWrongCardId(null), 450);
   };
 
-  // Animasi POV Tangan ATLM Meneteskan DNA ke Tabung
   const handleStartPipette = () => {
     if (pipettePhase !== 'idle') return;
     setPipettePhase('moving');
-    setTimeout(() => {
-      setPipettePhase('dropping');
-    }, 650);
+    setTimeout(() => setPipettePhase('dropping'), 650);
     setTimeout(() => {
       setPipettePhase('done');
       setTotalScore((p) => p + 15000);
@@ -212,26 +452,6 @@ export default function ForensicGame({ onBackToMenu }) {
     }, 75);
   };
 
-  const resetAll = () => {
-    setView('intro');
-    setIntroIdx(0);
-    setTotalScore(0);
-    setDisplayScore(0);
-    setStars(0);
-    setTkpDone(false);
-    setLabDone(false);
-    setFoundIds([]);
-    setCombo(1);
-    setLastClueInfo(null);
-    setLabStep(1);
-    setPipettePhase('idle');
-    setIsRunningPCR(false);
-    setPcrProgress(0);
-    setOrderedSteps(['Amplifikasi PCR', 'Elektroforesis', 'Ekstraksi DNA', 'Kuantifikasi']);
-    setWrongFamily(null);
-  };
-
-  // Grafik SVG DNA dengan Animasi Drawing + Laser Scanner
   const DnaGraph = ({ points, color, scan = false }) => (
     <div className="relative overflow-hidden rounded border border-slate-700 bg-[#060b14]">
       <svg viewBox="0 0 240 48" className="w-full h-12">
@@ -257,29 +477,10 @@ export default function ForensicGame({ onBackToMenu }) {
     </div>
   );
 
-  const victimWave = '0,40 20,40 30,8 40,40 70,40 85,16 98,40 135,40 150,6 165,40 195,40 208,20 220,40 240,40';
-  const families = [
-    {
-      id: 'A',
-      name: 'Keluarga A (Andi Wijaya)',
-      wave: '0,40 15,40 25,18 35,40 55,40 65,8 75,40 110,40 125,14 140,40 180,40 195,10 210,40 240,40',
-    },
-    {
-      id: 'B',
-      name: 'Keluarga B (Budi Santoso)',
-      wave: '0,40 20,40 30,10 40,40 70,40 85,18 98,40 135,40 150,8 165,40 195,40 208,22 220,40 240,40',
-    },
-    {
-      id: 'C',
-      name: 'Keluarga C (Citra Lestari)',
-      wave: '0,40 40,40 55,10 70,40 100,40 115,22 130,40 165,40 180,12 195,40 220,40 230,26 240,40',
-    },
-  ];
-
   const stepMeta = {
     'Ekstraksi DNA': {
       img: '/rak-tabung.png',
-      desc: 'Memecah sel dan memurnikan untaian DNA dari spesimen.',
+      desc: 'Memecah sel dan memurnikan untaian DNA dari sampel.',
     },
     'Kuantifikasi': {
       img: '/alat-kuantifikasi.png',
@@ -295,6 +496,23 @@ export default function ForensicGame({ onBackToMenu }) {
     },
   };
 
+  // Tombol kiri atas HUD menyesuaikan halaman aktif
+  const handleBackNav = () => {
+    if (view === 'level_select') onBackToMenu();
+    else if (view === 'video_intro' || view === 'intro' || view === 'tablet' || view === 'solved') {
+      setView('level_select');
+    } else {
+      setView('tablet');
+    }
+  };
+
+  const backButtonLabel =
+    view === 'level_select'
+      ? '← Menu Utama'
+      : view === 'video_intro' || view === 'intro' || view === 'tablet' || view === 'solved'
+      ? '← Pilih Level'
+      : '← Tablet Kasus';
+
   return (
     <div className="w-full max-w-5xl mx-auto bg-[#09111f] text-slate-100 rounded-2xl border-2 border-slate-700 shadow-[0_0_45px_rgba(0,0,0,0.7)] overflow-hidden select-none">
       {/* === TOP HUD BAR === */}
@@ -303,54 +521,290 @@ export default function ForensicGame({ onBackToMenu }) {
           <motion.button
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.95 }}
-            onClick={view === 'tablet' || view === 'intro' ? onBackToMenu : () => setView('tablet')}
+            onClick={handleBackNav}
             className="px-3 py-1.5 rounded bg-slate-900/90 hover:bg-slate-800 border border-slate-600 text-xs font-bold text-slate-200"
           >
-            {view === 'tablet' || view === 'intro' ? '← Menu Utama' : '← Tablet Kasus'}
+            {backButtonLabel}
           </motion.button>
           <div>
             <p className="text-xs sm:text-sm font-black tracking-wider text-amber-400 uppercase">
-              CASE #001 • THE UNKNOWN VICTIM
+              {view === 'level_select'
+                ? 'MYSTERY LAB • FORENSIC INVESTIGATION'
+                : `${activeLevel.code} • ${activeLevel.subtitle}`}
             </p>
-            <div className="flex items-center gap-1 text-xs">
-              {[1, 2, 3].map((s) => (
-                <motion.span
-                  key={s}
-                  animate={stars >= s ? { scale: [1, 1.4, 1] } : {}}
-                  transition={{ duration: 0.4 }}
-                  className={stars >= s ? 'text-amber-400' : 'text-slate-600'}
-                >
-                  ★
-                </motion.span>
-              ))}
-              <span className="text-[11px] text-slate-400 ml-1">Progress Kasus</span>
-            </div>
+            {view !== 'level_select' ? (
+              <div className="flex items-center gap-1 text-xs">
+                {[1, 2, 3].map((s) => (
+                  <motion.span
+                    key={s}
+                    animate={stars >= s ? { scale: [1, 1.4, 1] } : {}}
+                    transition={{ duration: 0.4 }}
+                    className={stars >= s ? 'text-amber-400' : 'text-slate-600'}
+                  >
+                    ★
+                  </motion.span>
+                ))}
+                <span className="text-[11px] text-slate-400 ml-1">Level {currentLevelId}</span>
+              </div>
+            ) : (
+              <p className="text-[11px] text-slate-400">
+                Pilih kasus yang tersedia untuk memulai penyelidikan
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          {view === 'scene_tkp' && (
-            <motion.div
-              key={combo}
-              initial={{ scale: 1.35 }}
-              animate={{ scale: 1 }}
-              className="bg-blue-950 border border-blue-400/60 px-2.5 py-1 rounded text-xs font-black text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.4)]"
-            >
-              COMBO x{combo}
-            </motion.div>
-          )}
-          <div className="bg-slate-950 border border-amber-500/50 px-3 py-1 rounded flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase text-amber-400">Score</span>
-            <span className="text-sm font-black text-white tabular-nums">
-              {displayScore.toLocaleString()}
-            </span>
+        {view !== 'level_select' && (
+          <div className="flex items-center gap-3">
+            {view === 'scene_tkp' && (
+              <motion.div
+                key={combo}
+                initial={{ scale: 1.35 }}
+                animate={{ scale: 1 }}
+                className="bg-blue-950 border border-blue-400/60 px-2.5 py-1 rounded text-xs font-black text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.4)]"
+              >
+                COMBO x{combo}
+              </motion.div>
+            )}
+            <div className="bg-slate-950 border border-amber-500/50 px-3 py-1 rounded flex items-center gap-2">
+              <span className="text-[10px] font-bold uppercase text-amber-400">Score</span>
+              <span className="text-sm font-black text-white tabular-nums">
+                {displayScore.toLocaleString()}
+              </span>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* === MAIN STAGE === */}
       <div className="relative min-h-[480px]">
         <AnimatePresence mode="wait">
+          {/* 0. LAYAR PILIHAN LEVEL (LEVEL 1 & LEVEL 2) */}
+          {view === 'level_select' && (
+            <motion.div
+              key="level_select"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              className="p-5 sm:p-8"
+            >
+              <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-800 pb-4 mb-6">
+                <div>
+                  <span className="text-[11px] font-black uppercase tracking-widest text-amber-400">
+                    Case File Selection
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-black text-white mt-0.5">
+                    Pilih Level Investigasi
+                  </h2>
+                </div>
+                <span className="text-xs font-mono text-slate-400 bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-lg">
+                  Kasus Selesai: {(level1Solved ? 1 : 0) + (level2Solved ? 1 : 0)} / 2
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* KARTU LEVEL 1 */}
+                <motion.button
+                  whileHover={{ y: -5, scale: 1.01 }}
+                  whileTap={{ scale: 0.985 }}
+                  onClick={() => startLevel(1)}
+                  className={`group rounded-2xl border-2 text-left overflow-hidden flex flex-col justify-between transition-all shadow-xl ${
+                    level1Solved
+                      ? 'bg-emerald-950/20 border-emerald-500/60 hover:border-emerald-400'
+                      : 'bg-slate-900/95 border-amber-400/80 hover:border-amber-300 shadow-[0_0_30px_rgba(251,191,36,0.18)]'
+                  }`}
+                >
+                  <div>
+                    <div className="relative h-44 w-full overflow-hidden bg-slate-950">
+                      <img
+                        src={LEVELS[1].thumb}
+                        alt="Level 1 Kecelakaan Pesawat"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
+                      <span className="absolute top-3 left-3 bg-amber-500 text-slate-950 text-[11px] font-black px-3 py-1 rounded-full tracking-wider">
+                        LEVEL 1 • CASE #001
+                      </span>
+                      <span
+                        className={`absolute top-3 right-3 text-[11px] font-black px-2.5 py-1 rounded-full border ${
+                          level1Solved
+                            ? 'bg-emerald-950/90 border-emerald-400 text-emerald-300'
+                            : 'bg-blue-950/90 border-blue-400 text-blue-300'
+                        }`}
+                      >
+                        {level1Solved ? '✓ SELESAI' : 'TERBUKA'}
+                      </span>
+                    </div>
+                    <div className="p-5">
+                      <h3 className="text-xl font-black text-white mb-1">
+                        {LEVELS[1].title}
+                      </h3>
+                      <p className="text-xs font-bold text-amber-300/90 mb-2">
+                        {LEVELS[1].subtitle}
+                      </p>
+                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        {LEVELS[1].shortDesc}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="px-5 pb-5">
+                    <span className="inline-block px-4 py-2 rounded-xl bg-amber-500 group-hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider">
+                      {level1Solved ? 'Main Ulang Level 1 →' : 'Mulai Level 1 →'}
+                    </span>
+                  </div>
+                </motion.button>
+
+                {/* KARTU LEVEL 2 (TERKUNCI SEBELUM LEVEL 1 SELESAI) */}
+                <motion.button
+                  whileHover={level1Solved ? { y: -5, scale: 1.01 } : {}}
+                  whileTap={level1Solved ? { scale: 0.985 } : {}}
+                  disabled={!level1Solved}
+                  onClick={() => level1Solved && startLevel(2)}
+                  className={`group rounded-2xl border-2 text-left overflow-hidden flex flex-col justify-between transition-all shadow-xl ${
+                    !level1Solved
+                      ? 'bg-slate-900/50 border-slate-800 cursor-not-allowed'
+                      : level2Solved
+                      ? 'bg-emerald-950/20 border-emerald-500/60 hover:border-emerald-400'
+                      : 'bg-slate-900/95 border-rose-500/80 hover:border-rose-400 shadow-[0_0_30px_rgba(244,63,94,0.2)]'
+                  }`}
+                >
+                  <div>
+                    <div className="relative h-44 w-full overflow-hidden bg-slate-950">
+                      <img
+                        src={LEVELS[2].thumb}
+                        alt="Level 2 Kasus Pembunuhan"
+                        className={`w-full h-full object-cover transition-transform duration-500 ${
+                          level1Solved
+                            ? 'group-hover:scale-105'
+                            : 'grayscale brightness-50 blur-[1px]'
+                        }`}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/45 to-transparent" />
+                      <span className="absolute top-3 left-3 bg-rose-600 text-white text-[11px] font-black px-3 py-1 rounded-full tracking-wider">
+                        LEVEL 2 • CASE #002
+                      </span>
+                      <span
+                        className={`absolute top-3 right-3 text-[11px] font-black px-2.5 py-1 rounded-full border ${
+                          !level1Solved
+                            ? 'bg-slate-950/90 border-slate-600 text-slate-400'
+                            : level2Solved
+                            ? 'bg-emerald-950/90 border-emerald-400 text-emerald-300'
+                            : 'bg-rose-950/90 border-rose-400 text-rose-300'
+                        }`}
+                      >
+                        {!level1Solved ? 'TERKUNCI' : level2Solved ? '✓ SELESAI' : 'TERBUKA'}
+                      </span>
+
+                      {!level1Solved && (
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <div className="bg-slate-950/85 border border-slate-600 px-4 py-2 rounded-xl text-center">
+                            <p className="text-xs font-black text-slate-200 uppercase tracking-wider">
+                              Terkunci
+                            </p>
+                            <p className="text-[11px] text-slate-400">
+                              Selesaikan Level 1 untuk membuka
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <div className={`p-5 ${!level1Solved ? 'opacity-60' : ''}`}>
+                      <h3 className="text-xl font-black text-white mb-1">
+                        {LEVELS[2].title}
+                      </h3>
+                      <p className="text-xs font-bold text-rose-300/90 mb-2">
+                        {LEVELS[2].subtitle}
+                      </p>
+                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        {LEVELS[2].shortDesc}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="px-5 pb-5">
+                    <span
+                      className={`inline-block px-4 py-2 rounded-xl font-black text-xs uppercase tracking-wider ${
+                        !level1Solved
+                          ? 'bg-slate-800 text-slate-500 border border-slate-700'
+                          : 'bg-rose-600 group-hover:bg-rose-500 text-white'
+                      }`}
+                    >
+                      {!level1Solved
+                        ? 'Selesaikan Level 1 Dulu'
+                        : level2Solved
+                        ? 'Main Ulang Level 2 →'
+                        : 'Mulai Level 2 →'}
+                    </span>
+                  </div>
+                </motion.button>
+              </div>
+            </motion.div>
+          )}
+
+          {/* 0B. SCENE VIDEO KECELAKAAN PESAWAT (KHUSUS LEVEL 1 SEBELUM DIALOG) */}
+          {view === 'video_intro' && (
+            <motion.div
+              key="video_intro"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="p-4 sm:p-6 bg-slate-950 flex flex-col justify-between min-h-[480px]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
+                  <span className="text-xs font-mono font-bold uppercase tracking-widest text-red-400">
+                    REKAMAN KEJADIAN • SEKTOR SELATAN
+                  </span>
+                </div>
+                <motion.button
+                  whileHover={{ scale: 1.04 }}
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => setView('intro')}
+                  className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow"
+                >
+                  Lanjut ke Briefing ▶
+                </motion.button>
+              </div>
+
+              <div className="relative w-full aspect-video rounded-xl overflow-hidden border-2 border-slate-700 bg-black flex items-center justify-center shadow-2xl">
+                {!videoError ? (
+                  <video
+                    src={activeLevel.videoSrc}
+                    autoPlay
+                    playsInline
+                    controls
+                    onEnded={() => setView('intro')}
+                    onError={() => setVideoError(true)}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="text-center p-6 max-w-md">
+                    <p className="text-amber-400 font-black text-base mb-2">
+                      File Video Belum Ditemukan
+                    </p>
+                    <p className="text-xs text-slate-300 leading-relaxed mb-4">
+                      Simpan video kecelakaan pesawat kamu di folder{' '}
+                      <code className="bg-slate-800 px-1.5 py-0.5 rounded text-cyan-300">
+                        public/kecelakaan-pesawat.mp4
+                      </code>{' '}
+                      lalu refresh browser.
+                    </p>
+                    <button
+                      onClick={() => setView('intro')}
+                      className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold"
+                    >
+                      Lanjut ke Percakapan →
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <p className="text-[11px] text-slate-400 text-center mt-3">
+                Video akan otomatis lanjut ke percakapan Inspektur Raka &amp; Dr. Maya setelah selesai.
+              </p>
+            </motion.div>
+          )}
+
           {/* 1. INTRO VISUAL NOVEL */}
           {view === 'intro' && (
             <motion.div
@@ -360,12 +814,12 @@ export default function ForensicGame({ onBackToMenu }) {
               exit={{ opacity: 0, scale: 0.98 }}
               className="relative min-h-[480px] flex flex-col justify-between p-5 sm:p-7 bg-cover bg-center"
               style={{
-                backgroundImage: `linear-gradient(to bottom, rgba(9,17,31,0.55), rgba(9,17,31,0.92)), url('/crash.png')`,
+                backgroundImage: `linear-gradient(to bottom, rgba(9,17,31,0.55), rgba(9,17,31,0.92)), url('${activeLevel.tkpImg}')`,
               }}
             >
               <div className="flex justify-between items-center z-10">
                 <span className="bg-red-600/85 border border-red-400 text-white text-xs font-black px-3 py-1 rounded uppercase tracking-widest shadow">
-                  Briefing Kasus
+                  Briefing {activeLevel.code}
                 </span>
                 <motion.button
                   whileHover={{ scale: 1.05 }}
@@ -381,7 +835,7 @@ export default function ForensicGame({ onBackToMenu }) {
               <div className="flex justify-around items-end my-4 z-10">
                 <motion.div
                   animate={
-                    introDialogues[introIdx].side === 'left'
+                    activeLevel.introDialogues[introIdx].side === 'left'
                       ? { y: [0, -6, 0], scale: 1.06, opacity: 1 }
                       : { y: 0, scale: 0.92, opacity: 0.45 }
                   }
@@ -392,7 +846,7 @@ export default function ForensicGame({ onBackToMenu }) {
                     src="/Raka.png"
                     alt="Inspektur Raka"
                     className={`w-28 h-28 sm:w-36 sm:h-36 rounded-2xl object-cover border-4 shadow-2xl ${
-                      introDialogues[introIdx].side === 'left'
+                      activeLevel.introDialogues[introIdx].side === 'left'
                         ? 'border-blue-400 shadow-[0_0_25px_rgba(59,130,246,0.5)]'
                         : 'border-slate-700 grayscale-[45%]'
                     }`}
@@ -404,7 +858,7 @@ export default function ForensicGame({ onBackToMenu }) {
 
                 <motion.div
                   animate={
-                    introDialogues[introIdx].side === 'right'
+                    activeLevel.introDialogues[introIdx].side === 'right'
                       ? { y: [0, -6, 0], scale: 1.06, opacity: 1 }
                       : { y: 0, scale: 0.92, opacity: 0.45 }
                   }
@@ -415,7 +869,7 @@ export default function ForensicGame({ onBackToMenu }) {
                     src="/maya.png"
                     alt="Dr. Maya"
                     className={`w-28 h-28 sm:w-36 sm:h-36 rounded-2xl object-cover border-4 shadow-2xl ${
-                      introDialogues[introIdx].side === 'right'
+                      activeLevel.introDialogues[introIdx].side === 'right'
                         ? 'border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.5)]'
                         : 'border-slate-700 grayscale-[45%]'
                     }`}
@@ -428,16 +882,18 @@ export default function ForensicGame({ onBackToMenu }) {
 
               {/* Kotak Dialog Typewriter */}
               <motion.div
-                key={introIdx}
+                key={`${currentLevelId}-${introIdx}`}
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="bg-slate-950/95 border-2 border-blue-500/70 rounded-xl p-5 shadow-2xl z-10"
               >
                 <div className="flex items-center gap-2 mb-2">
                   <span className="bg-blue-600 text-white text-xs font-black px-2.5 py-0.5 rounded uppercase">
-                    {introDialogues[introIdx].speaker}
+                    {activeLevel.introDialogues[introIdx].speaker}
                   </span>
-                  <span className="text-xs text-slate-400">{introDialogues[introIdx].role}</span>
+                  <span className="text-xs text-slate-400">
+                    {activeLevel.introDialogues[introIdx].role}
+                  </span>
                 </div>
                 <p className="text-sm sm:text-base text-slate-100 leading-relaxed mb-4 min-h-[48px]">
                   "{typedText}"
@@ -447,12 +903,12 @@ export default function ForensicGame({ onBackToMenu }) {
                     whileHover={{ scale: 1.04 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => {
-                      if (introIdx < introDialogues.length - 1) setIntroIdx(introIdx + 1);
+                      if (introIdx < activeLevel.introDialogues.length - 1) setIntroIdx(introIdx + 1);
                       else setView('tablet');
                     }}
                     className="px-6 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg"
                   >
-                    {introIdx < introDialogues.length - 1 ? 'Lanjut ▶' : 'Buka Tablet Kasus ▶'}
+                    {introIdx < activeLevel.introDialogues.length - 1 ? 'Lanjut ▶' : 'Buka Tablet Kasus ▶'}
                   </motion.button>
                 </div>
               </motion.div>
@@ -471,14 +927,14 @@ export default function ForensicGame({ onBackToMenu }) {
               <div className="mb-6 flex flex-wrap justify-between items-end gap-3 border-b border-slate-800 pb-4">
                 <div>
                   <span className="text-[11px] font-black uppercase tracking-widest text-blue-400">
-                    Police Case Tablet
+                    Police Case Tablet • Level {currentLevelId}
                   </span>
                   <h2 className="text-xl sm:text-2xl font-black text-white">
-                    Papan Investigasi Kasus #001
+                    Papan Investigasi {activeLevel.code}
                   </h2>
                 </div>
                 <p className="text-xs text-slate-400">
-                  Selesaikan TKP → Lab Forensik → Identifikasi Korban
+                  Selesaikan TKP → Lab Forensik → {currentLevelId === 1 ? 'Identifikasi Korban' : 'Tangkap Pelaku'}
                 </p>
               </div>
 
@@ -497,16 +953,18 @@ export default function ForensicGame({ onBackToMenu }) {
                   }`}
                 >
                   <div className="h-32 w-full relative overflow-hidden">
-                    <img src="/crash.png" alt="Crash Site" className="w-full h-full object-cover" />
+                    <img src={activeLevel.tkpImg} alt="TKP" className="w-full h-full object-cover" />
                     <span className="absolute top-2 left-2 text-[11px] font-black px-2 py-0.5 rounded bg-amber-500 text-slate-950">
                       1. CRIME SCENE
                     </span>
                     <span className="absolute bottom-2 right-2 text-[11px] font-bold bg-slate-950/85 px-2 py-0.5 rounded text-white">
-                      {foundIds.length}/{hiddenItems.length} Bukti
+                      {foundIds.length}/{activeLevel.hiddenItems.length} Bukti
                     </span>
                   </div>
                   <div className="p-4">
-                    <h3 className="text-base font-black text-white mb-1">Crash Site (Hidden Object)</h3>
+                    <h3 className="text-base font-black text-white mb-1">
+                      {currentLevelId === 1 ? 'Crash Site (Hidden Object)' : 'Ruang Kerja (Hidden Object)'}
+                    </h3>
                     <p className="text-xs text-slate-400">Cari 6 barang bukti langsung di gambar TKP.</p>
                   </div>
                 </motion.button>
@@ -558,13 +1016,19 @@ export default function ForensicGame({ onBackToMenu }) {
                   <div className="h-32 w-full relative overflow-hidden">
                     <img src="/rs-forensik.png" alt="RS Forensik" className="w-full h-full object-cover" />
                     <span className="absolute top-2 left-2 text-[11px] font-black px-2 py-0.5 rounded bg-cyan-600 text-white">
-                      3. RS FORENSIK (DVI)
+                      {currentLevelId === 1 ? '3. RS FORENSIK (DVI)' : '3. ANALISIS TERSANGKA'}
                     </span>
                   </div>
                   <div className="p-4">
-                    <h3 className="text-base font-black text-white mb-1">Cocokkan Keluarga</h3>
+                    <h3 className="text-base font-black text-white mb-1">
+                      {currentLevelId === 1 ? 'Cocokkan Keluarga' : 'Bandingkan 3 Tersangka'}
+                    </h3>
                     <p className="text-xs text-slate-400">
-                      {labDone ? 'Tentukan keluarga biologis korban!' : 'Selesaikan Lab terlebih dahulu.'}
+                      {labDone
+                        ? currentLevelId === 1
+                          ? 'Tentukan keluarga biologis korban!'
+                          : 'Cocokkan DNA darah TKP untuk menangkap pelaku!'
+                        : 'Selesaikan Lab terlebih dahulu.'}
                     </p>
                   </div>
                 </motion.button>
@@ -582,8 +1046,8 @@ export default function ForensicGame({ onBackToMenu }) {
                 className="relative w-full aspect-video overflow-hidden cursor-crosshair bg-slate-950"
               >
                 <img
-                  src="/crash.png"
-                  alt="TKP Kecelakaan Pesawat"
+                  src={activeLevel.tkpImg}
+                  alt={`TKP ${activeLevel.title}`}
                   className="w-full h-full object-cover pointer-events-none"
                 />
 
@@ -599,7 +1063,7 @@ export default function ForensicGame({ onBackToMenu }) {
                   )}
                 </AnimatePresence>
 
-                {hiddenItems.map((item) => {
+                {activeLevel.hiddenItems.map((item) => {
                   const isFound = foundIds.includes(item.id);
                   const isHinted = hintId === item.id;
                   if (isFound) return null;
@@ -703,7 +1167,7 @@ export default function ForensicGame({ onBackToMenu }) {
 
               <div className="bg-[#0b132b] border-t-2 border-slate-700 p-3 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-1.5 w-full">
-                  {hiddenItems.map((item) => {
+                  {activeLevel.hiddenItems.map((item) => {
                     const found = foundIds.includes(item.id);
                     return (
                       <motion.div
@@ -749,7 +1213,6 @@ export default function ForensicGame({ onBackToMenu }) {
                 backgroundImage: `linear-gradient(to bottom, rgba(9,17,31,0.72), rgba(9,17,31,0.92)), url('/forensik.png')`,
               }}
             >
-              {/* Header Lab + Dr. Maya */}
               <div className="flex flex-wrap justify-between items-center gap-2 mb-5 border-b border-slate-700/80 pb-3">
                 <div className="flex items-center gap-3">
                   <motion.img
@@ -761,7 +1224,7 @@ export default function ForensicGame({ onBackToMenu }) {
                   />
                   <div>
                     <span className="text-[11px] font-black uppercase text-emerald-400">
-                      Forensic Lab • Tahap {labStep}/4
+                      Forensic Lab ({activeLevel.code}) • Tahap {labStep}/4
                     </span>
                     <h2 className="text-lg sm:text-xl font-black text-white">
                       {labStep === 1 && 'Pilih Barang Bukti Terbaik untuk Tes DNA'}
@@ -790,29 +1253,10 @@ export default function ForensicGame({ onBackToMenu }) {
                 )}
               </AnimatePresence>
 
-              {/* TAHAP 1: PILIH SPESIMEN */}
+              {/* TAHAP 1: PILIH BARANG BUKTI */}
               {labStep === 1 && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                  {[
-                    {
-                      id: 'kain',
-                      img: '/bukti-kain.png',
-                      name: 'Kain Denim',
-                      desc: 'Terbakar sebagian & rentan kontaminasi lingkungan.',
-                    },
-                    {
-                      id: 'gigi',
-                      img: '/bukti-gigi.png',
-                      name: 'Spesimen Gigi Molar',
-                      desc: 'Enamel melindungi DNA dari suhu ekstrem & pembusukan.',
-                    },
-                    {
-                      id: 'koper',
-                      img: '/bukti-koper.png',
-                      name: 'Koper Merah',
-                      desc: 'Benda non-biologis, tidak ada jaringan sel korban.',
-                    },
-                  ].map((s, idx) => (
+                  {activeLevel.labStep1Options.map((s, idx) => (
                     <motion.button
                       key={s.id}
                       initial={{ opacity: 0, y: 20 }}
@@ -825,14 +1269,14 @@ export default function ForensicGame({ onBackToMenu }) {
                       whileHover={{ y: -6, scale: 1.03 }}
                       whileTap={{ scale: 0.97 }}
                       onClick={() => {
-                        if (s.id === 'gigi') {
+                        if (s.isCorrect) {
                           setTotalScore((p) => p + 15000);
-                          notifyLab('success', 'Tepat! Gigi molar adalah spesimen paling stabil untuk ekstraksi DNA forensik.');
+                          notifyLab('success', activeLevel.labStep1Success);
                           setTimeout(() => setLabStep(2), 950);
                         } else {
                           triggerWrongCard(s.id);
                           setTotalScore((p) => Math.max(0, p - 2000));
-                          notifyLab('error', 'Kurang tepat! Pilih spesimen biologis yang paling terlindungi.');
+                          notifyLab('error', activeLevel.labStep1Error);
                         }
                       }}
                       className={`p-5 rounded-2xl bg-slate-900/90 backdrop-blur-xs border-2 text-center flex flex-col items-center transition-colors shadow-xl ${
@@ -855,7 +1299,7 @@ export default function ForensicGame({ onBackToMenu }) {
                 </div>
               )}
 
-              {/* TAHAP 2: POV ATLM — ANIMASI TANGAN MIKROPIPET MENETESKAN DNA KE TABUNG */}
+              {/* TAHAP 2: POV ATLM — ANIMASI TANGAN MIKROPIPET */}
               {labStep === 2 && (
                 <motion.div
                   initial={{ opacity: 0, scale: 0.96 }}
@@ -867,7 +1311,7 @@ export default function ForensicGame({ onBackToMenu }) {
                       POV: AHLI TEKNOLOGI LABORATORIUM MEDIS (ATLM)
                     </span>
                     <span className="text-xs text-slate-300">
-                      {pipettePhase === 'idle' && 'Klik tabung di bawah untuk meneteskan ekstrak DNA!'}
+                      {pipettePhase === 'idle' && activeLevel.pipettePrompt}
                       {pipettePhase === 'moving' && 'Mengarahkan mikropipet ke mulut tabung...'}
                       {pipettePhase === 'dropping' && 'Meneteskan 50 µL ekstrak DNA...'}
                       {pipettePhase === 'done' && '✓ DNA berhasil masuk ke tabung ekstraksi!'}
@@ -972,7 +1416,7 @@ export default function ForensicGame({ onBackToMenu }) {
                 </motion.div>
               )}
 
-              {/* TAHAP 3: DRAG & REORDER (GESER LANGSUNG TUKAR POSISI) */}
+              {/* TAHAP 3: DRAG & REORDER */}
               {labStep === 3 && (
                 <motion.div
                   initial={{ opacity: 0, scale: 0.96 }}
@@ -984,7 +1428,7 @@ export default function ForensicGame({ onBackToMenu }) {
                   className="bg-slate-900/90 backdrop-blur-xs border border-slate-700 rounded-2xl p-5 sm:p-6 max-w-2xl mx-auto"
                 >
                   <p className="text-xs sm:text-sm text-slate-200 mb-4">
-                    <strong>Tahan & geser</strong> kartu ke atas atau ke bawah untuk langsung menukar posisinya hingga urut dari <strong>Step 1 sampai Step 4</strong>:
+                    <strong>Tahan &amp; geser</strong> kartu ke atas atau ke bawah untuk langsung menukar posisinya hingga urut dari <strong>Step 1 sampai Step 4</strong>:
                   </p>
 
                   <Reorder.Group
@@ -1004,7 +1448,6 @@ export default function ForensicGame({ onBackToMenu }) {
                         }}
                         className="flex items-center gap-3 sm:gap-4 p-3 sm:p-3.5 rounded-xl bg-slate-950/90 border-2 border-slate-700 hover:border-blue-400 cursor-grab active:cursor-grabbing transition-colors touch-none"
                       >
-                        {/* Nomor Urutan */}
                         <div className="w-14 shrink-0 text-center">
                           <span className="block text-[10px] font-black uppercase text-blue-400">
                             STEP
@@ -1012,7 +1455,6 @@ export default function ForensicGame({ onBackToMenu }) {
                           <span className="text-lg font-black text-white">0{idx + 1}</span>
                         </div>
 
-                        {/* Gambar Alat */}
                         <div className="w-14 h-14 shrink-0 rounded-lg bg-slate-900 border border-slate-700/80 p-1.5 flex items-center justify-center">
                           <img
                             src={stepMeta[st].img}
@@ -1021,7 +1463,6 @@ export default function ForensicGame({ onBackToMenu }) {
                           />
                         </div>
 
-                        {/* Nama & Deskripsi */}
                         <div className="flex-1 min-w-0">
                           <p className="font-black text-sm sm:text-base text-white truncate">{st}</p>
                           <p className="text-[11px] sm:text-xs text-slate-400 line-clamp-1">
@@ -1029,10 +1470,7 @@ export default function ForensicGame({ onBackToMenu }) {
                           </p>
                         </div>
 
-                        {/* Ikon Pegangan Geser */}
-                        <div className="px-2 text-slate-400 text-lg font-bold shrink-0">
-                          ⋮⋮
-                        </div>
+                        <div className="px-2 text-slate-400 text-lg font-bold shrink-0">⋮⋮</div>
                       </Reorder.Item>
                     ))}
                   </Reorder.Group>
@@ -1045,7 +1483,7 @@ export default function ForensicGame({ onBackToMenu }) {
                         const ok = correctOrder.every((v, i) => v === orderedSteps[i]);
                         if (ok) {
                           setTotalScore((p) => p + 20000);
-                          notifyLab('success', 'Urutan tahapan DNA 100% tepat!');
+                          notifyLab('success', 'Urutan tahapan DNA tepat!');
                           setTimeout(() => setLabStep(4), 850);
                         } else {
                           triggerWrongCard('order');
@@ -1148,7 +1586,7 @@ export default function ForensicGame({ onBackToMenu }) {
                   </div>
 
                   <p className="text-xs font-black uppercase tracking-widest text-cyan-400 mb-1 animate-pulse">
-                    THERMAL CYCLER & CENTRIFUGE RUNNING...
+                    THERMAL CYCLER &amp; CENTRIFUGE RUNNING...
                   </p>
                   <p className="text-xl sm:text-2xl font-mono font-black text-white mb-1">
                     {pcrProgress < 35 ? '95°C • Denaturasi' : pcrProgress < 70 ? '55°C • Annealing' : '72°C • Ekstensi'}
@@ -1168,7 +1606,7 @@ export default function ForensicGame({ onBackToMenu }) {
             </motion.div>
           )}
 
-          {/* 5. IDENTIFIKASI KORBAN (NUANSA RUMAH SAKIT FORENSIK) */}
+          {/* 5. IDENTIFIKASI KORBAN / TERSANGKA (RS FORENSIK) */}
           {view === 'scene_identify' && (
             <motion.div
               key="identify"
@@ -1189,10 +1627,10 @@ export default function ForensicGame({ onBackToMenu }) {
                   />
                   <div>
                     <span className="inline-block bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded mb-1">
-                      RS FORENSIK • UNIT DVI (DISASTER VICTIM IDENTIFICATION)
+                      {activeLevel.identifyUnit}
                     </span>
                     <h2 className="text-lg sm:text-xl font-black text-white">
-                      Monitor Pencocokan Profil DNA (STR)
+                      {activeLevel.identifyTitle}
                     </h2>
                   </div>
                 </div>
@@ -1202,73 +1640,84 @@ export default function ForensicGame({ onBackToMenu }) {
               </div>
 
               <div className="bg-[#071525]/95 border-2 border-cyan-500/60 rounded-xl p-4 mb-5 shadow-[0_0_25px_rgba(6,182,212,0.2)]">
-                <div className="flex justify-between items-center mb-2">
+                <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
                   <p className="text-xs font-black text-cyan-300 uppercase tracking-wider">
-                    SAMPEL KORBAN (NO. RM: DVI-001) — SCANNING
+                    {activeLevel.identifySampleLabel}
                   </p>
-                  <span className="text-[11px] font-mono text-slate-400">SPESIMEN: GIGI MOLAR</span>
+                  <span className="text-[11px] font-mono text-slate-400">
+                    {activeLevel.identifySourceTag}
+                  </span>
                 </div>
-                <DnaGraph points={victimWave} color="#22d3ee" scan={true} />
+                <DnaGraph points={activeLevel.victimWave} color="#22d3ee" scan={true} />
               </div>
 
               <AnimatePresence>
-                {wrongFamily && (
+                {wrongCandidate && (
                   <motion.div
                     initial={{ opacity: 0, y: -8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
                     className="mb-4 px-4 py-2.5 rounded-lg bg-red-950/90 border border-red-500/70 text-red-200 text-xs font-bold"
                   >
-                    ✗ HASIL NEGATIF: Pola puncak DNA Keluarga {wrongFamily} tidak cocok dengan korban. Periksa posisi puncak tertinggi!
+                    ✗ HASIL NEGATIF: Pola puncak DNA {wrongCandidate} tidak cocok dengan sampel TKP. Periksa posisi puncak tertinggi!
                   </motion.div>
                 )}
               </AnimatePresence>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {families.map((fam, idx) => (
+                {activeLevel.candidates.map((cand, idx) => (
                   <motion.div
-                    key={fam.id}
+                    key={cand.id}
                     initial={{ opacity: 0, y: 18 }}
                     animate={
-                      wrongCardId === fam.id
+                      wrongCardId === cand.id
                         ? { x: [-8, 8, -8, 8, 0], opacity: 1, y: 0 }
                         : { opacity: 1, y: 0 }
                     }
                     transition={{ delay: idx * 0.1 }}
                     whileHover={{ y: -4 }}
                     className={`bg-slate-950/90 backdrop-blur-xs border-2 rounded-xl p-4 flex flex-col justify-between transition-colors ${
-                      wrongCardId === fam.id
+                      wrongCardId === cand.id
                         ? 'border-red-500'
                         : 'border-cyan-900/80 hover:border-cyan-400'
                     }`}
                   >
                     <div>
-                      <div className="flex justify-between items-center mb-2">
+                      <div className="flex justify-between items-center gap-1 mb-2">
                         <span className="text-[10px] font-mono font-bold text-cyan-400 bg-cyan-950 px-2 py-0.5 rounded">
-                          PEMBANDING #{fam.id}
+                          {cand.badge}
                         </span>
-                        <span className="text-[10px] font-mono text-slate-400">SWAB BUKAL</span>
+                        <span className="text-[10px] font-mono text-slate-400 truncate">
+                          {cand.sampleType}
+                        </span>
                       </div>
-                      <p className="font-black text-sm text-white mb-2.5">{fam.name}</p>
-                      <DnaGraph points={fam.wave} color="#f59e0b" />
+                      <p className="font-black text-sm text-white mb-1">{cand.name}</p>
+                      <p className="text-[11px] text-slate-400 leading-relaxed mb-3 min-h-[32px]">
+                        {cand.note}
+                      </p>
+                      <DnaGraph points={cand.wave} color="#f59e0b" />
                     </div>
                     <motion.button
                       whileHover={{ scale: 1.03 }}
                       whileTap={{ scale: 0.96 }}
                       onClick={() => {
-                        if (fam.id === 'B') {
+                        if (cand.isMatch) {
                           setTotalScore((p) => p + 30000);
                           setStars(3);
                           setView('solved');
                         } else {
-                          triggerWrongCard(fam.id);
-                          setWrongFamily(fam.id);
+                          triggerWrongCard(cand.id);
+                          setWrongCandidate(cand.name);
                           setTotalScore((p) => Math.max(0, p - 5000));
                         }
                       }}
-                      className="mt-4 w-full py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-black text-xs uppercase tracking-wider shadow"
+                      className={`mt-4 w-full py-2.5 rounded-lg text-white font-black text-xs uppercase tracking-wider shadow ${
+                        currentLevelId === 1
+                          ? 'bg-cyan-600 hover:bg-cyan-500'
+                          : 'bg-rose-600 hover:bg-rose-500'
+                      }`}
                     >
-                      Konfirmasi Identitas
+                      {activeLevel.identifyBtnText}
                     </motion.button>
                   </motion.div>
                 ))}
@@ -1326,40 +1775,67 @@ export default function ForensicGame({ onBackToMenu }) {
               </div>
 
               <h2 className="text-xl sm:text-2xl font-black text-white mb-2">
-                Korban Teridentifikasi: Budi Santoso (Keluarga B)
+                {activeLevel.solvedHeading}
               </h2>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-6">
-                Kerja luar biasa, Investigator! Bukti dari TKP, analisis ekstraksi & PCR dari spesimen gigi, serta pencocokan profil STR membuktikan hubungan biologis korban dengan Keluarga B.
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-5">
+                {activeLevel.solvedDesc}
               </p>
 
-              <motion.div
-                initial={{ scale: 0.85, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.65 }}
-                className="bg-slate-900 border border-slate-700 rounded-xl p-5 mb-7 inline-block min-w-[240px]"
-              >
-                <p className="text-xs uppercase font-bold text-slate-400">Total Skor Kasus</p>
-                <p className="text-4xl font-black text-amber-400 tabular-nums mt-1">
-                  {displayScore.toLocaleString()}
-                </p>
-              </motion.div>
+              {currentLevelId === 1 && (
+                <div className="mb-6 inline-block bg-emerald-950/80 border border-emerald-500/60 text-emerald-300 text-xs font-bold px-4 py-2 rounded-lg">
+                  ✓ Level 2 (Kasus Pembunuhan) kini sudah terbuka!
+                </div>
+              )}
+
+              <div>
+                <motion.div
+                  initial={{ scale: 0.85, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: 0.65 }}
+                  className="bg-slate-900 border border-slate-700 rounded-xl p-5 mb-7 inline-block min-w-[240px]"
+                >
+                  <p className="text-xs uppercase font-bold text-slate-400">Total Skor Kasus</p>
+                  <p className="text-4xl font-black text-amber-400 tabular-nums mt-1">
+                    {displayScore.toLocaleString()}
+                  </p>
+                </motion.div>
+              </div>
 
               <div className="flex flex-col sm:flex-row justify-center gap-3">
+                {currentLevelId === 1 ? (
+                  <motion.button
+                    whileHover={{ scale: 1.04 }}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => startLevel(2)}
+                    className="px-7 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm shadow-lg"
+                  >
+                    Lanjut ke Level 2 (Pembunuhan) →
+                  </motion.button>
+                ) : (
+                  <motion.button
+                    whileHover={{ scale: 1.04 }}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => startLevel(2)}
+                    className="px-7 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg"
+                  >
+                    Main Ulang Level 2
+                  </motion.button>
+                )}
                 <motion.button
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.96 }}
-                  onClick={resetAll}
-                  className="px-7 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg"
+                  onClick={() => setView('level_select')}
+                  className="px-7 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm"
                 >
-                  Main Ulang Kasus
+                  Pilih Level
                 </motion.button>
                 <motion.button
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.96 }}
                   onClick={onBackToMenu}
-                  className="px-7 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm"
+                  className="px-7 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold text-sm"
                 >
-                  Kembali ke Menu Utama
+                  Menu Utama
                 </motion.button>
               </div>
             </motion.div>
