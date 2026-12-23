@@ -298,12 +298,25 @@ export default function App() {
     }
   };
 
+  // Confetti saat selesai Post-Test dengan skor bagus
   useEffect(() => {
     if (mode === 'materi' && step === 7 && quizStarted && quizStep === 5 && quizScore >= 3) {
-      playCaseSolved();
-      confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+      playSuccess();
+      confetti({ particleCount: 110, spread: 70, origin: { y: 0.6 } });
     }
   }, [mode, step, quizStarted, quizStep, quizScore]);
+
+  // Fanfare & Confetti meriah saat masuk Outro Mode Materi (Step 8)
+  useEffect(() => {
+    if (mode === 'materi' && step === 8) {
+      playCaseSolved();
+      confetti({ particleCount: 100, spread: 75, origin: { x: 0.25, y: 0.6 } });
+      const t = setTimeout(() => {
+        confetti({ particleCount: 100, spread: 75, origin: { x: 0.75, y: 0.6 } });
+      }, 280);
+      return () => clearTimeout(t);
+    }
+  }, [mode, step]);
 
   const activeProcessData = labProcesses.find((p) => p.id === activeProcess);
 
@@ -450,7 +463,7 @@ export default function App() {
                 Kembali ke Menu Utama
               </button>
 
-              {step > 0 && (
+              {step > 0 && step <= 7 && (
                 <div className="flex items-center gap-2.5 bg-[#0c1526]/90 border border-slate-800 px-3 py-1.5 rounded-lg">
                   <span className="text-[11px] font-mono font-bold text-slate-400">
                     PROGRES {step}/7
@@ -1310,30 +1323,212 @@ export default function App() {
                           <motion.button
                             whileHover={{ scale: 1.03 }}
                             whileTap={{ scale: 0.97 }}
-                            onClick={() => {
-                              playClick();
-                              resetApp();
-                            }}
-                            className="inline-flex items-center justify-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-7 py-3 rounded-xl font-black text-sm shadow-lg"
+                            onClick={nextStep}
+                            className="inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-7 py-3 rounded-xl font-black text-sm shadow-[0_0_25px_rgba(16,185,129,0.3)]"
                           >
-                            <Icon name="refresh" className="w-4 h-4" />
-                            ULANGI MATERI
+                            Lihat Penutup &amp; Ucapan Terima Kasih
+                            <Icon name="arrowRight" className="w-4 h-4" />
                           </motion.button>
                           <motion.button
                             whileHover={{ scale: 1.03 }}
                             whileTap={{ scale: 0.97 }}
                             onClick={() => {
                               playClick();
-                              setMode('menu');
+                              resetApp();
                             }}
-                            className="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white px-7 py-3 rounded-xl font-bold text-sm"
+                            className="inline-flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white px-7 py-3 rounded-xl font-bold text-sm"
                           >
-                            Kembali ke Menu Utama
+                            <Icon name="refresh" className="w-4 h-4" />
+                            Ulangi Materi
                           </motion.button>
                         </div>
                       </div>
                     </WindowFrame>
                   )}
+                </motion.div>
+              )}
+
+              {/* STEP 8: OUTRO & UCAPAN TERIMA KASIH MODE MATERI */}
+              {step === 8 && (
+                <motion.div
+                  key="step8"
+                  initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: -12 }}
+                  className="relative overflow-hidden rounded-2xl border border-cyan-500/40 bg-[#0c1526]/95 shadow-[0_20px_60px_rgba(0,0,0,0.6)] p-6 sm:p-10 text-center"
+                >
+                  <img
+                    src="/rs-forensik.png"
+                    alt=""
+                    className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-b from-[#071122]/80 via-[#0c1526]/92 to-[#070d19] pointer-events-none" />
+
+                  <div className="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
+                    <motion.div
+                      initial={{ scale: 0.7, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: 'spring', bounce: 0.45 }}
+                      className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 px-4 py-1.5 rounded-full text-[11px] font-mono font-bold tracking-[0.18em] uppercase mb-5"
+                    >
+                      MODULE COMPLETED • EDUKASI HPV DNA
+                    </motion.div>
+
+                    {/* Logo UNJANI */}
+                    <motion.div
+                      initial={{ y: -12, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      transition={{ delay: 0.12 }}
+                      className="relative mb-5"
+                    >
+                      <div className="absolute inset-0 rounded-full bg-cyan-400/25 blur-xl" />
+                      <div className="relative w-20 h-20 bg-white/95 rounded-full p-2.5 shadow-2xl ring-4 ring-cyan-400/40 flex items-center justify-center">
+                        <img
+                          src="/logo_unjani.png"
+                          alt="Logo UNJANI"
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                    </motion.div>
+
+                    <motion.h2
+                      initial={{ y: 12, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      transition={{ delay: 0.2 }}
+                      className="text-3xl sm:text-4xl font-black tracking-tight mb-3 bg-gradient-to-r from-white via-cyan-100 to-emerald-200 bg-clip-text text-transparent"
+                    >
+                      Terima Kasih Telah Belajar!
+                    </motion.h2>
+
+                    <motion.p
+                      initial={{ y: 12, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      transition={{ delay: 0.28 }}
+                      className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl mb-6"
+                    >
+                      Terima kasih telah menyelesaikan seluruh rangkaian modul{' '}
+                      <strong className="text-white">Edukasi Deteksi HPV DNA</strong>. Semoga
+                      pembelajaran ini menambah wawasan mengenai pentingnya deteksi dini kanker
+                      serviks, vaksinasi HPV, serta peran strategis{' '}
+                      <strong className="text-cyan-300">
+                        Ahli Teknologi Laboratorium Medis (ATLM)
+                      </strong>{' '}
+                      dalam pemeriksaan molekuler berbasis PCR.
+                    </motion.p>
+
+                    {/* Ringkasan Modul & Skor */}
+                    <motion.div
+                      initial={{ y: 15, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      transition={{ delay: 0.36 }}
+                      className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl mb-6 text-left"
+                    >
+                      <div className="bg-slate-900/90 border border-cyan-500/35 rounded-xl p-4 flex items-center justify-between">
+                        <div>
+                          <p className="text-[10px] font-mono font-bold text-cyan-400 uppercase">
+                            Modul Pembelajaran
+                          </p>
+                          <p className="text-sm font-black text-white">Deteksi HPV DNA (PCR)</p>
+                          <p className="text-[11px] text-slate-400">Pra-Analitik hingga Interpretasi</p>
+                        </div>
+                        <span className="text-xs font-black text-emerald-300 bg-emerald-950/90 border border-emerald-500/40 px-2.5 py-1 rounded-full shrink-0">
+                          ✓ TUNTAS
+                        </span>
+                      </div>
+
+                      <div className="bg-slate-900/90 border border-emerald-500/35 rounded-xl p-4 flex items-center justify-between">
+                        <div>
+                          <p className="text-[10px] font-mono font-bold text-emerald-400 uppercase">
+                            Evaluasi Post-Test
+                          </p>
+                          <p className="text-sm font-black text-white">Skor Akhir Anda</p>
+                          <p className="text-[11px] text-slate-400">
+                            {quizScore >= 4
+                              ? 'Pemahaman sangat baik'
+                              : quizScore >= 3
+                              ? 'Pemahaman sudah baik'
+                              : 'Dapat diulang kapan saja'}
+                          </p>
+                        </div>
+                        <span className="text-lg font-black font-mono text-cyan-300 bg-slate-950 border border-cyan-500/40 px-3 py-1 rounded-lg shrink-0">
+                          {quizScore}/5
+                        </span>
+                      </div>
+                    </motion.div>
+
+                    {/* Panel Apresiasi & Kredit */}
+                    <motion.div
+                      initial={{ y: 15, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      transition={{ delay: 0.45 }}
+                      className="w-full max-w-xl bg-slate-950/90 border border-slate-700/80 rounded-2xl p-5 mb-7 space-y-3 text-xs sm:text-sm"
+                    >
+                      <p className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-cyan-400">
+                        Apresiasi &amp; Tim Penyusun
+                      </p>
+                      <div>
+                        <p className="text-[11px] uppercase tracking-wider text-slate-500 font-bold">
+                          Dosen Pembimbing
+                        </p>
+                        <p className="text-slate-200 font-semibold mt-0.5">
+                          Dr. Patricia Gita Naully, S.Si., M.Si dan Fini Ainun Qolbi Wasdili, S.Si., M.Si
+                        </p>
+                      </div>
+                      <div className="border-t border-slate-800 pt-3">
+                        <p className="text-[11px] uppercase tracking-wider text-slate-500 font-bold">
+                          Tim Penyusun
+                        </p>
+                        <p className="text-slate-200 font-semibold mt-0.5">
+                          Ai Carwanti G • Fauziah Nurjanah • Nur Fitri Angriyani • Siti Nur Rahma • Siti Sipa Awaliah
+                        </p>
+                      </div>
+                    </motion.div>
+
+                    {/* Tombol Navigasi Akhir */}
+                    <motion.div
+                      initial={{ y: 12, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      transition={{ delay: 0.55 }}
+                      className="flex flex-col sm:flex-row justify-center gap-3 w-full sm:w-auto"
+                    >
+                      <motion.button
+                        whileHover={{ scale: 1.04 }}
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() => {
+                          playClick();
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                          setMode('game');
+                        }}
+                        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow-[0_0_25px_rgba(251,191,36,0.3)]"
+                      >
+                        Lanjut ke Mode Games
+                        <Icon name="arrowRight" className="w-4 h-4" />
+                      </motion.button>
+                      <motion.button
+                        whileHover={{ scale: 1.04 }}
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() => {
+                          playClick();
+                          resetApp();
+                        }}
+                        className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm"
+                      >
+                        <Icon name="refresh" className="w-4 h-4" />
+                        Ulangi Materi
+                      </motion.button>
+                      <motion.button
+                        whileHover={{ scale: 1.04 }}
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() => {
+                          playClick();
+                          setMode('menu');
+                        }}
+                        className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold text-sm"
+                      >
+                        Menu Utama
+                      </motion.button>
+                    </motion.div>
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>

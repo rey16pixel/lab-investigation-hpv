@@ -17,6 +17,28 @@ import {
 const STORAGE_LVL1_KEY = 'mystery_lab_level1_solved';
 const STORAGE_LVL2_KEY = 'mystery_lab_level2_solved';
 
+// === DIALOG EPILOG OUTRO ===
+const OUTRO_DIALOGUES = [
+  {
+    speaker: 'Inspektur Raka',
+    role: 'Detektif Kriminal',
+    side: 'left',
+    text: 'Dua kasus besar berhasil ditutup dengan bukti yang tidak terbantahkan. Mulai dari identifikasi korban kecelakaan pesawat hingga mengungkap dalang pembunuhan tengah malam.',
+  },
+  {
+    speaker: 'Dr. Maya',
+    role: 'Kepala Lab Forensik',
+    side: 'right',
+    text: 'Kamu baru saja merasakan langsung peran vital seorang ATLM di dunia nyata. Ketelitian saat olah sampel, ekstraksi, PCR, dan pembacaan profil DNA mampu menyuarakan kebenaran saat saksi mata tak lagi ada.',
+  },
+  {
+    speaker: 'Inspektur Raka',
+    role: 'Detektif Kriminal',
+    side: 'left',
+    text: 'Terima kasih atas kerja keras dan dedikasimu, Investigator. Terus asah ketajaman analisismu—karena setiap jejak kecil selalu menyimpan jawaban besar.',
+  },
+];
+
 // === DATA 2 LEVEL KASUS ===
 const LEVELS = {
   1: {
@@ -251,11 +273,15 @@ export default function ForensicGame({ onBackToMenu }) {
 
   const [muted, setMuted] = useState(() => isSoundMuted());
   const [currentLevelId, setCurrentLevelId] = useState(1);
-  // 'level_select' | 'video_intro' | 'intro' | 'tablet' | 'scene_tkp' | 'scene_lab' | 'scene_identify' | 'solved'
+  // 'level_select' | 'video_intro' | 'intro' | 'tablet' | 'scene_tkp' | 'scene_lab' | 'scene_identify' | 'solved' | 'outro'
   const [view, setView] = useState('level_select');
   const [introIdx, setIntroIdx] = useState(0);
   const [typedText, setTypedText] = useState('');
   const [videoError, setVideoError] = useState(false);
+
+  // === OUTRO STATE ===
+  const [outroStep, setOutroStep] = useState('dialogue'); // 'dialogue' | 'thanks'
+  const [outroIdx, setOutroIdx] = useState(0);
 
   const [totalScore, setTotalScore] = useState(0);
   const [displayScore, setDisplayScore] = useState(0);
@@ -296,6 +322,14 @@ export default function ForensicGame({ onBackToMenu }) {
     if (!next) playClick();
   };
 
+  const openOutro = () => {
+    playClick();
+    setOutroStep('dialogue');
+    setOutroIdx(0);
+    setTypedText('');
+    setView('outro');
+  };
+
   const startLevel = (lvlId) => {
     playClick();
     const cfg = LEVELS[lvlId];
@@ -328,10 +362,16 @@ export default function ForensicGame({ onBackToMenu }) {
     setView(cfg.hasVideoIntro ? 'video_intro' : 'intro');
   };
 
-  // Efek Typewriter Dialog Intro
+  // Efek Typewriter untuk Dialog Intro & Dialog Epilog Outro
   useEffect(() => {
-    if (view !== 'intro') return;
-    const fullText = activeLevel.introDialogues[introIdx].text;
+    const isIntro = view === 'intro';
+    const isOutroDialogue = view === 'outro' && outroStep === 'dialogue';
+    if (!isIntro && !isOutroDialogue) return;
+
+    const fullText = isIntro
+      ? activeLevel.introDialogues[introIdx].text
+      : OUTRO_DIALOGUES[outroIdx].text;
+
     setTypedText('');
     let i = 0;
     const timer = setInterval(() => {
@@ -340,7 +380,7 @@ export default function ForensicGame({ onBackToMenu }) {
       if (i >= fullText.length) clearInterval(timer);
     }, 18);
     return () => clearInterval(timer);
-  }, [introIdx, view, currentLevelId]);
+  }, [introIdx, outroIdx, outroStep, view, currentLevelId]);
 
   // Efek Rolling Score di HUD
   useEffect(() => {
@@ -373,6 +413,18 @@ export default function ForensicGame({ onBackToMenu }) {
       }
     }
   }, [view, currentLevelId]);
+
+  // Confetti meriah saat masuk ke kartu Ucapan Terima Kasih Outro
+  useEffect(() => {
+    if (view === 'outro' && outroStep === 'thanks') {
+      playCaseSolved();
+      confetti({ particleCount: 110, spread: 80, origin: { x: 0.25, y: 0.6 } });
+      const t = setTimeout(() => {
+        confetti({ particleCount: 110, spread: 80, origin: { x: 0.75, y: 0.6 } });
+      }, 280);
+      return () => clearTimeout(t);
+    }
+  }, [view, outroStep]);
 
   const spawnFloat = (x, y, text, isError = false) => {
     const id = Date.now() + Math.random();
@@ -533,7 +585,13 @@ export default function ForensicGame({ onBackToMenu }) {
   const handleBackNav = () => {
     playClick();
     if (view === 'level_select') onBackToMenu();
-    else if (view === 'video_intro' || view === 'intro' || view === 'tablet' || view === 'solved') {
+    else if (
+      view === 'video_intro' ||
+      view === 'intro' ||
+      view === 'tablet' ||
+      view === 'solved' ||
+      view === 'outro'
+    ) {
       setView('level_select');
     } else {
       setView('tablet');
@@ -543,7 +601,11 @@ export default function ForensicGame({ onBackToMenu }) {
   const backButtonLabel =
     view === 'level_select'
       ? '← Menu Utama'
-      : view === 'video_intro' || view === 'intro' || view === 'tablet' || view === 'solved'
+      : view === 'video_intro' ||
+        view === 'intro' ||
+        view === 'tablet' ||
+        view === 'solved' ||
+        view === 'outro'
       ? '← Pilih Level'
       : '← Tablet Kasus';
 
@@ -564,9 +626,19 @@ export default function ForensicGame({ onBackToMenu }) {
             <p className="text-xs sm:text-sm font-black tracking-wider text-amber-400 uppercase">
               {view === 'level_select'
                 ? 'MYSTERY LAB • FORENSIC INVESTIGATION'
+                : view === 'outro'
+                ? 'EPILOG • MISI INVESTIGASI SELESAI'
                 : `${activeLevel.code} • ${activeLevel.subtitle}`}
             </p>
-            {view !== 'level_select' ? (
+            {view === 'level_select' ? (
+              <p className="text-[11px] text-slate-400">
+                Pilih kasus yang tersedia untuk memulai penyelidikan
+              </p>
+            ) : view === 'outro' ? (
+              <p className="text-[11px] text-emerald-300 font-semibold">
+                Semua Kasus Forensik Berhasil Terpecahkan
+              </p>
+            ) : (
               <div className="flex items-center gap-1 text-xs">
                 {[1, 2, 3].map((s) => (
                   <motion.span
@@ -580,10 +652,6 @@ export default function ForensicGame({ onBackToMenu }) {
                 ))}
                 <span className="text-[11px] text-slate-400 ml-1">Level {currentLevelId}</span>
               </div>
-            ) : (
-              <p className="text-[11px] text-slate-400">
-                Pilih kasus yang tersedia untuk memulai penyelidikan
-              </p>
             )}
           </div>
         </div>
@@ -603,7 +671,7 @@ export default function ForensicGame({ onBackToMenu }) {
             {muted ? 'SFX OFF' : 'SFX ON'}
           </motion.button>
 
-          {view !== 'level_select' && (
+          {view !== 'level_select' && view !== 'outro' && (
             <>
               {view === 'scene_tkp' && (
                 <motion.div
@@ -647,9 +715,21 @@ export default function ForensicGame({ onBackToMenu }) {
                     Pilih Level Investigasi
                   </h2>
                 </div>
-                <span className="text-xs font-mono text-slate-400 bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-lg">
-                  Kasus Selesai: {(level1Solved ? 1 : 0) + (level2Solved ? 1 : 0)} / 2
-                </span>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <span className="text-xs font-mono text-slate-400 bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-lg">
+                    Kasus Selesai: {(level1Solved ? 1 : 0) + (level2Solved ? 1 : 0)} / 2
+                  </span>
+                  {level1Solved && level2Solved && (
+                    <motion.button
+                      whileHover={{ scale: 1.04 }}
+                      whileTap={{ scale: 0.96 }}
+                      onClick={openOutro}
+                      className="text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 text-emerald-300"
+                    >
+                      Putar Outro &amp; Apresiasi ▶
+                    </motion.button>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -782,7 +862,7 @@ export default function ForensicGame({ onBackToMenu }) {
             </motion.div>
           )}
 
-          {/* 0B. SCENE VIDEO INTRO (LEVEL 1: PESAWAT JATUH & LEVEL 2: PEMBUNUHAN) */}
+          {/* 0B. SCENE VIDEO INTRO */}
           {view === 'video_intro' && (
             <motion.div
               key={`video_intro_${currentLevelId}`}
@@ -1888,10 +1968,10 @@ export default function ForensicGame({ onBackToMenu }) {
                   <motion.button
                     whileHover={{ scale: 1.04 }}
                     whileTap={{ scale: 0.96 }}
-                    onClick={() => startLevel(2)}
-                    className="px-7 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg"
+                    onClick={openOutro}
+                    className="px-7 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-[0_0_25px_rgba(16,185,129,0.35)]"
                   >
-                    Main Ulang Level 2
+                    Lihat Penutup &amp; Ucapan Terima Kasih →
                   </motion.button>
                 )}
                 <motion.button
@@ -1917,6 +1997,267 @@ export default function ForensicGame({ onBackToMenu }) {
                   Menu Utama
                 </motion.button>
               </div>
+            </motion.div>
+          )}
+
+          {/* 7. OUTRO: EPILOG DIALOG & UCAPAN TERIMA KASIH */}
+          {view === 'outro' && (
+            <motion.div
+              key={`outro_${outroStep}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="relative min-h-[500px] bg-cover bg-center"
+              style={{
+                backgroundImage: `linear-gradient(to bottom, rgba(7,15,29,0.72), rgba(7,13,25,0.96)), url('/rs-forensik.png')`,
+              }}
+            >
+              {/* BAGIAN A: EPILOG DIALOG RAKA & DR. MAYA */}
+              {outroStep === 'dialogue' && (
+                <div className="min-h-[500px] flex flex-col justify-between p-5 sm:p-7">
+                  <div className="flex justify-between items-center z-10">
+                    <span className="bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-black px-3 py-1 rounded uppercase tracking-widest shadow">
+                      Epilog • Penutupan Kasus
+                    </span>
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => {
+                        playClick();
+                        setOutroStep('thanks');
+                      }}
+                      className="text-xs font-bold text-slate-200 hover:text-white px-3 py-1.5 rounded bg-slate-900/80 border border-slate-600"
+                    >
+                      SKIP ⏭
+                    </motion.button>
+                  </div>
+
+                  <div className="flex justify-around items-end my-4 z-10">
+                    <motion.div
+                      animate={
+                        OUTRO_DIALOGUES[outroIdx].side === 'left'
+                          ? { y: [0, -6, 0], scale: 1.06, opacity: 1 }
+                          : { y: 0, scale: 0.92, opacity: 0.45 }
+                      }
+                      transition={{ duration: 0.45 }}
+                      className="flex flex-col items-center"
+                    >
+                      <img
+                        src="/Raka.png"
+                        alt="Inspektur Raka"
+                        className={`w-28 h-28 sm:w-36 sm:h-36 rounded-2xl object-cover border-4 shadow-2xl ${
+                          OUTRO_DIALOGUES[outroIdx].side === 'left'
+                            ? 'border-blue-400 shadow-[0_0_25px_rgba(59,130,246,0.5)]'
+                            : 'border-slate-700 grayscale-[45%]'
+                        }`}
+                      />
+                      <span className="mt-2 text-xs font-black bg-slate-950/85 px-2.5 py-0.5 rounded text-blue-300">
+                        Inspektur Raka
+                      </span>
+                    </motion.div>
+
+                    <motion.div
+                      animate={
+                        OUTRO_DIALOGUES[outroIdx].side === 'right'
+                          ? { y: [0, -6, 0], scale: 1.06, opacity: 1 }
+                          : { y: 0, scale: 0.92, opacity: 0.45 }
+                      }
+                      transition={{ duration: 0.45 }}
+                      className="flex flex-col items-center"
+                    >
+                      <img
+                        src="/maya.png"
+                        alt="Dr. Maya"
+                        className={`w-28 h-28 sm:w-36 sm:h-36 rounded-2xl object-cover border-4 shadow-2xl ${
+                          OUTRO_DIALOGUES[outroIdx].side === 'right'
+                            ? 'border-emerald-400 shadow-[0_0_25px_rgba(16,185,129,0.5)]'
+                            : 'border-slate-700 grayscale-[45%]'
+                        }`}
+                      />
+                      <span className="mt-2 text-xs font-black bg-slate-950/85 px-2.5 py-0.5 rounded text-emerald-300">
+                        Dr. Maya (ATLM)
+                      </span>
+                    </motion.div>
+                  </div>
+
+                  <motion.div
+                    key={`outro_dlg_${outroIdx}`}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="bg-slate-950/95 border-2 border-emerald-500/60 rounded-xl p-5 shadow-2xl z-10"
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="bg-emerald-600 text-white text-xs font-black px-2.5 py-0.5 rounded uppercase">
+                        {OUTRO_DIALOGUES[outroIdx].speaker}
+                      </span>
+                      <span className="text-xs text-slate-400">
+                        {OUTRO_DIALOGUES[outroIdx].role}
+                      </span>
+                    </div>
+                    <p className="text-sm sm:text-base text-slate-100 leading-relaxed mb-4 min-h-[52px]">
+                      "{typedText}"
+                    </p>
+                    <div className="flex justify-end">
+                      <motion.button
+                        whileHover={{ scale: 1.04 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => {
+                          playClick();
+                          if (outroIdx < OUTRO_DIALOGUES.length - 1) setOutroIdx(outroIdx + 1);
+                          else setOutroStep('thanks');
+                        }}
+                        className="px-6 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg"
+                      >
+                        {outroIdx < OUTRO_DIALOGUES.length - 1
+                          ? 'Lanjut ▶'
+                          : 'Buka Ucapan Terima Kasih ▶'}
+                      </motion.button>
+                    </div>
+                  </motion.div>
+                </div>
+              )}
+
+              {/* BAGIAN B: LAYAR UCAPAN TERIMA KASIH & KREDIT */}
+              {outroStep === 'thanks' && (
+                <div className="p-6 sm:p-10 text-center max-w-3xl mx-auto flex flex-col items-center justify-center min-h-[500px]">
+                  <motion.div
+                    initial={{ scale: 0.7, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: 'spring', bounce: 0.45 }}
+                    className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 px-4 py-1.5 rounded-full text-[11px] font-mono font-bold tracking-[0.18em] uppercase mb-5"
+                  >
+                    ALL CASES CLOSED • MISSION ACCOMPLISHED
+                  </motion.div>
+
+                  {/* Logo UNJANI dengan Glow Halus */}
+                  <motion.div
+                    initial={{ y: -15, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.12 }}
+                    className="relative mb-5"
+                  >
+                    <div className="absolute inset-0 rounded-full bg-cyan-400/25 blur-xl" />
+                    <div className="relative w-20 h-20 bg-white/95 rounded-full p-2.5 shadow-2xl ring-4 ring-cyan-400/40 flex items-center justify-center">
+                      <img
+                        src="/logo_unjani.png"
+                        alt="Logo UNJANI"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                  </motion.div>
+
+                  <motion.h2
+                    initial={{ y: 12, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.2 }}
+                    className="text-3xl sm:text-4xl font-black tracking-tight mb-3 bg-gradient-to-r from-white via-cyan-100 to-amber-200 bg-clip-text text-transparent"
+                  >
+                    Terima Kasih, Investigator!
+                  </motion.h2>
+
+                  <motion.p
+                    initial={{ y: 12, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.3 }}
+                    className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl mb-6"
+                  >
+                    Terima kasih telah menyelesaikan seluruh misi investigasi di{' '}
+                    <strong className="text-white">Mystery Lab: Forensic Investigation</strong>.
+                    Semoga simulasi ini memberikan gambaran nyata dan pengalaman seru mengenai
+                    peran <strong className="text-cyan-300">Ahli Teknologi Laboratorium Medis (ATLM)</strong>{' '}
+                    dalam pemeriksaan biologi molekuler dan forensik DNA.
+                  </motion.p>
+
+                  {/* Ringkasan 2 Kasus Selesai */}
+                  <motion.div
+                    initial={{ y: 15, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.4 }}
+                    className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl mb-6 text-left"
+                  >
+                    <div className="bg-slate-900/90 border border-emerald-500/40 rounded-xl p-3.5 flex items-center justify-between">
+                      <div>
+                        <p className="text-[10px] font-mono font-bold text-amber-400">CASE #001</p>
+                        <p className="text-xs sm:text-sm font-black text-white">Kecelakaan Pesawat</p>
+                        <p className="text-[11px] text-slate-400">Identifikasi DNA Gigi &amp; Tulang</p>
+                      </div>
+                      <span className="text-xs font-black text-emerald-300 bg-emerald-950/90 border border-emerald-500/40 px-2.5 py-1 rounded-full">
+                        ✓ SOLVED
+                      </span>
+                    </div>
+
+                    <div className="bg-slate-900/90 border border-emerald-500/40 rounded-xl p-3.5 flex items-center justify-between">
+                      <div>
+                        <p className="text-[10px] font-mono font-bold text-rose-400">CASE #002</p>
+                        <p className="text-xs sm:text-sm font-black text-white">Kasus Pembunuhan</p>
+                        <p className="text-[11px] text-slate-400">Pencocokan DNA Bercak Darah</p>
+                      </div>
+                      <span className="text-xs font-black text-emerald-300 bg-emerald-950/90 border border-emerald-500/40 px-2.5 py-1 rounded-full">
+                        ✓ SOLVED
+                      </span>
+                    </div>
+                  </motion.div>
+
+                  {/* Panel Kredit & Apresiasi */}
+                  <motion.div
+                    initial={{ y: 15, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.5 }}
+                    className="w-full max-w-xl bg-slate-950/90 border border-slate-700/80 rounded-2xl p-5 mb-7 space-y-3 text-xs sm:text-sm"
+                  >
+                    <p className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-cyan-400">
+                      Apresiasi &amp; Tim Penyusun
+                    </p>
+                    <div>
+                      <p className="text-[11px] uppercase tracking-wider text-slate-500 font-bold">
+                        Dosen Pembimbing
+                      </p>
+                      <p className="text-slate-200 font-semibold mt-0.5">
+                        Dr. Patricia Gita Naully, S.Si., M.Si &amp; Fini Ainun Qolbi Wasdili, S.Si., M.Si
+                      </p>
+                    </div>
+                    <div className="border-t border-slate-800 pt-3">
+                      <p className="text-[11px] uppercase tracking-wider text-slate-500 font-bold">
+                        Tim Penyusun
+                      </p>
+                      <p className="text-slate-200 font-semibold mt-0.5">
+                        Ai Carwanti G • Fauziah Nurjanah • Nur Fitri Angriyani • Siti Nur Rahma • Siti Sipa Awaliah
+                      </p>
+                    </div>
+                  </motion.div>
+
+                  {/* Tombol Navigasi Akhir */}
+                  <motion.div
+                    initial={{ y: 12, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.6 }}
+                    className="flex flex-col sm:flex-row justify-center gap-3 w-full sm:w-auto"
+                  >
+                    <motion.button
+                      whileHover={{ scale: 1.04 }}
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => {
+                        playClick();
+                        onBackToMenu();
+                      }}
+                      className="px-7 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-sm shadow-[0_0_20px_rgba(6,182,212,0.3)]"
+                    >
+                      Kembali ke Menu Utama
+                    </motion.button>
+                    <motion.button
+                      whileHover={{ scale: 1.04 }}
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => {
+                        playClick();
+                        setView('level_select');
+                      }}
+                      className="px-7 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm"
+                    >
+                      Pilih Level Lain
+                    </motion.button>
+                  </motion.div>
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
