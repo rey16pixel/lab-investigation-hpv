@@ -2,8 +2,9 @@ import ForensicGame from './ForensicGame';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
+import { playClick, playSuccess, playError, playCaseSolved } from './soundFx';
 
-// Kumpulan ikon SVG inline ringan (tanpa perlu install library tambahan)
+// Kumpulan ikon SVG inline ringan
 const Icon = ({ name, className = 'w-5 h-5' }) => {
   const paths = {
     arrowRight: <path d="M5 12h14M13 5l7 7-7 7" />,
@@ -112,7 +113,6 @@ const Icon = ({ name, className = 'w-5 h-5' }) => {
   );
 };
 
-// Dipindah ke luar App() agar tidak remount setiap klik jawaban di dalam step
 const WindowFrame = ({ children, title = '', stepLabel = '' }) => (
   <motion.div
     initial={{ opacity: 0, y: 22, scale: 0.98 }}
@@ -146,7 +146,6 @@ export default function App() {
   const [step, setStep] = useState(0);
   const [mode, setMode] = useState('menu'); // 'menu' | 'materi' | 'game'
 
-  // States Interaksi Simulasi HPV
   const [sampleStatus, setSampleStatus] = useState(null);
   const [errorId, setErrorId] = useState(null);
   const [targetStatus, setTargetStatus] = useState(null);
@@ -157,14 +156,12 @@ export default function App() {
   const [isResultOpen, setIsResultOpen] = useState(false);
   const [interpStatus, setInterpStatus] = useState(null);
 
-  // States Khusus Post-Test
   const [quizStarted, setQuizStarted] = useState(false);
   const [quizStep, setQuizStep] = useState(0);
   const [quizScore, setQuizScore] = useState(0);
   const [quizSelectedOption, setQuizSelectedOption] = useState(null);
   const [quizShowFeedback, setQuizShowFeedback] = useState(false);
 
-  // Data Soal Post-Test
   const postTestQuestions = [
     {
       q: '"Apa itu HPV?", tipe HPV risiko tinggi seperti tipe 16 dan 18 dapat menyebabkan...',
@@ -218,8 +215,8 @@ export default function App() {
     },
   ];
 
-  // Navigasi
   const nextStep = () => {
+    playClick();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     setStep((prev) => prev + 1);
   };
@@ -244,16 +241,17 @@ export default function App() {
 
   const handleCheck = (isCorrect, id, setStatus) => {
     if (!isCorrect) {
+      playError();
       setErrorId(id);
       setStatus('error');
       setTimeout(() => setErrorId(null), 500);
     } else {
+      playSuccess();
       setStatus('success');
       setErrorId(null);
     }
   };
 
-  // Data Proses Lab
   const labProcesses = [
     {
       id: 1,
@@ -293,15 +291,16 @@ export default function App() {
   ];
 
   const handleProcessClick = (id) => {
+    playClick();
     setActiveProcess(id);
     if (!visitedProcesses.includes(id)) {
       setVisitedProcesses([...visitedProcesses, id]);
     }
   };
 
-  // Efek Confetti untuk Skor Kuis Bagus
   useEffect(() => {
     if (mode === 'materi' && step === 7 && quizStarted && quizStep === 5 && quizScore >= 3) {
+      playCaseSolved();
       confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
     }
   }, [mode, step, quizStarted, quizStep, quizScore]);
@@ -345,18 +344,18 @@ export default function App() {
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
-              {/* Pilihan 1: Materi HPV (Selaras Gelap + Aksen Cyan) */}
+              {/* Pilihan 1: Materi HPV */}
               <motion.button
                 whileHover={{ y: -6 }}
                 whileTap={{ scale: 0.985 }}
                 onClick={() => {
+                  playClick();
                   resetApp();
                   setMode('materi');
                 }}
                 className="group bg-[#0c1526]/90 backdrop-blur-md hover:bg-[#0f1b30] rounded-2xl border border-slate-700/80 hover:border-cyan-400/70 shadow-[0_12px_40px_rgba(0,0,0,0.45)] hover:shadow-[0_0_35px_rgba(6,182,212,0.2)] transition-all overflow-hidden flex flex-col justify-between"
               >
                 <div className="w-full">
-                  {/* Banner Pratinjau */}
                   <div className="relative h-36 w-full overflow-hidden bg-slate-900">
                     <img
                       src="/rs-forensik.png"
@@ -370,7 +369,6 @@ export default function App() {
                     </span>
                   </div>
 
-                  {/* Isi Kartu */}
                   <div className="px-6 pt-2 pb-5">
                     <h2 className="text-xl font-black text-white mb-2 group-hover:text-cyan-200 transition-colors">
                       Edukasi Deteksi HPV DNA
@@ -389,19 +387,21 @@ export default function App() {
                 </div>
               </motion.button>
 
-              {/* Pilihan 2: Games Forensik (Selaras Gelap + Aksen Amber) */}
+              {/* Pilihan 2: Games Forensik */}
               <motion.button
                 whileHover={{ y: -6 }}
                 whileTap={{ scale: 0.985 }}
-                onClick={() => setMode('game')}
+                onClick={() => {
+                  playClick();
+                  setMode('game');
+                }}
                 className="group bg-[#0c1526]/90 backdrop-blur-md hover:bg-[#0f1b30] rounded-2xl border border-slate-700/80 hover:border-amber-400/70 shadow-[0_12px_40px_rgba(0,0,0,0.45)] hover:shadow-[0_0_35px_rgba(245,158,11,0.2)] transition-all overflow-hidden flex flex-col justify-between"
               >
                 <div className="w-full">
-                  {/* Banner Pratinjau */}
                   <div className="relative h-36 w-full overflow-hidden bg-slate-900">
                     <img
                       src="/crash.png"
-                      alt="Kasus Forensik Kecelakaan Pesawat"
+                      alt="Kasus Forensik DNA"
                       className="w-full h-full object-cover opacity-75 group-hover:scale-105 group-hover:opacity-90 transition-all duration-500"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0c1526] via-[#0c1526]/55 to-amber-950/20" />
@@ -411,13 +411,12 @@ export default function App() {
                     </span>
                   </div>
 
-                  {/* Isi Kartu */}
                   <div className="px-6 pt-2 pb-5">
                     <h2 className="text-xl font-black text-white mb-2 group-hover:text-amber-200 transition-colors">
                       Mystery Lab: Forensic Investigation
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                      Uji insting investigatormu di 2 kasus berbeda: kumpulkan bukti tersembunyi di TKP, analisis sampel DNA secara interaktif, dan pecahkan setiap misteri untuk membuka level berikutnya.
+                      Pecahkan 2 level kasus forensik—mulai dari tragedi kecelakaan pesawat hingga misteri pembunuhan—melalui olah TKP, pemeriksaan lab DNA, dan pencocokan profil STR.
                     </p>
                   </div>
                 </div>
@@ -436,13 +435,15 @@ export default function App() {
         {/* MODE 2: FORENSIC GAME */}
         {mode === 'game' && <ForensicGame onBackToMenu={() => setMode('menu')} />}
 
-        {/* MODE 1: MATERI HPV (TEMA GELAP SELARAS) */}
+        {/* MODE 1: MATERI HPV */}
         {mode === 'materi' && (
           <div className="w-full max-w-4xl mx-auto">
-            {/* Bar Navigasi Atas Mode Materi */}
             <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
               <button
-                onClick={() => setMode('menu')}
+                onClick={() => {
+                  playClick();
+                  setMode('menu');
+                }}
                 className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#0c1526]/90 hover:bg-slate-800 text-slate-200 text-xs font-bold border border-slate-700/80 transition-colors"
               >
                 <Icon name="arrowLeft" className="w-3.5 h-3.5" />
@@ -617,7 +618,7 @@ export default function App() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 mb-6">
                     {[
                       { id: 'darah', icon: 'drop', label: 'Darah', sub: 'Sampel vena / serum', isCorrect: false },
-                      { id: 'urin', icon: 'flask', label: 'Urin', sub: 'Spesimen saluran kemih', isCorrect: false },
+                      { id: 'urin', icon: 'flask', label: 'Urin', sub: 'Sampel saluran kemih', isCorrect: false },
                       { id: 'swab', icon: 'swab', label: 'Swab Serviks', sub: 'Usapan sel epitel serviks', isCorrect: true },
                     ].map((item) => {
                       const isSelectedCorrect = sampleStatus === 'success' && item.isCorrect;
@@ -955,7 +956,10 @@ export default function App() {
                           <motion.button
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.96 }}
-                            onClick={() => setIsResultOpen(true)}
+                            onClick={() => {
+                              playSuccess();
+                              setIsResultOpen(true);
+                            }}
                             className="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-950 px-7 py-3 rounded-xl font-black text-sm shadow-[0_0_25px_rgba(251,191,36,0.3)] uppercase tracking-wide"
                           >
                             Open Result
@@ -1139,7 +1143,10 @@ export default function App() {
                           whileHover={{ scale: 1.04 }}
                           whileTap={{ scale: 0.96 }}
                           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-8 py-3.5 rounded-xl font-black shadow-[0_0_25px_rgba(6,182,212,0.3)] transition-colors text-sm uppercase"
-                          onClick={() => setQuizStarted(true)}
+                          onClick={() => {
+                            playClick();
+                            setQuizStarted(true);
+                          }}
                         >
                           Mulai Post-Test
                           <Icon name="arrowRight" className="w-4 h-4" />
@@ -1180,7 +1187,12 @@ export default function App() {
                           return (
                             <button
                               key={idx}
-                              onClick={() => !quizShowFeedback && setQuizSelectedOption(idx)}
+                              onClick={() => {
+                                if (!quizShowFeedback) {
+                                  playClick();
+                                  setQuizSelectedOption(idx);
+                                }
+                              }}
                               className={`w-full p-4 border-2 rounded-xl flex items-center gap-3.5 text-left font-medium text-sm sm:text-base transition-all ${btnClass}`}
                             >
                               <div
@@ -1215,8 +1227,12 @@ export default function App() {
                             whileHover={quizSelectedOption !== null ? { scale: 1.03 } : {}}
                             onClick={() => {
                               setQuizShowFeedback(true);
-                              if (quizSelectedOption === postTestQuestions[quizStep].answer)
+                              if (quizSelectedOption === postTestQuestions[quizStep].answer) {
+                                playSuccess();
                                 setQuizScore((prev) => prev + 1);
+                              } else {
+                                playError();
+                              }
                             }}
                             disabled={quizSelectedOption === null}
                             className={`w-full sm:w-auto px-8 py-3 rounded-xl font-black text-sm transition-all ${
@@ -1231,6 +1247,7 @@ export default function App() {
                           <motion.button
                             whileHover={{ scale: 1.03 }}
                             onClick={() => {
+                              playClick();
                               setQuizShowFeedback(false);
                               setQuizSelectedOption(null);
                               setQuizStep((prev) => prev + 1);
@@ -1293,7 +1310,10 @@ export default function App() {
                           <motion.button
                             whileHover={{ scale: 1.03 }}
                             whileTap={{ scale: 0.97 }}
-                            onClick={resetApp}
+                            onClick={() => {
+                              playClick();
+                              resetApp();
+                            }}
                             className="inline-flex items-center justify-center gap-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-7 py-3 rounded-xl font-black text-sm shadow-lg"
                           >
                             <Icon name="refresh" className="w-4 h-4" />
@@ -1302,7 +1322,10 @@ export default function App() {
                           <motion.button
                             whileHover={{ scale: 1.03 }}
                             whileTap={{ scale: 0.97 }}
-                            onClick={() => setMode('menu')}
+                            onClick={() => {
+                              playClick();
+                              setMode('menu');
+                            }}
                             className="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white px-7 py-3 rounded-xl font-bold text-sm"
                           >
                             Kembali ke Menu Utama
@@ -1327,13 +1350,10 @@ export default function App() {
 
           <div className="text-xs sm:text-sm space-y-1 leading-relaxed text-left">
             <p>
-              <span className="text-slate-500 font-semibold">Dosen:</span> Dr. Patricia Gita Naully, S.Si., M.si
+              <span className="text-slate-500 font-semibold">Dosen pembimbing:</span> Dr. Patricia Gita Naully, S.Si., M.Si dan Fini Ainun Qolbi Wasdili, S.Si., M.Si
             </p>
             <p>
               <span className="text-slate-500 font-semibold">Tim:</span> Ai Carwanti G, Fauziah Nurjanah, Nur Fitri Angriyani, Siti Nur Rahma, Siti Sipa Awaliah
-            </p>
-            <p>
-              <span className="text-slate-500 font-semibold">Developer:</span> Reysya Andika
             </p>
           </div>
         </div>

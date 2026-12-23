@@ -1,6 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence, Reorder } from 'framer-motion';
 import confetti from 'canvas-confetti';
+import {
+  playClick,
+  playClueFound,
+  playSuccess,
+  playError,
+  playRadar,
+  playDroplet,
+  playPcrBeep,
+  playCaseSolved,
+  isSoundMuted,
+  toggleSoundMute,
+} from './soundFx';
 
 const STORAGE_LVL1_KEY = 'mystery_lab_level1_solved';
 const STORAGE_LVL2_KEY = 'mystery_lab_level2_solved';
@@ -16,6 +28,7 @@ const LEVELS = {
     tkpImg: '/crash.png',
     hasVideoIntro: true,
     videoSrc: '/kecelakaan-pesawat.mp4',
+    videoBadge: 'REKAMAN KEJADIAN • SEKTOR SELATAN',
     shortDesc:
       'Evakuasi kecelakaan pesawat di sektor selatan. Identifikasi korban tak dikenal lewat analisis DNA gigi dan tulang.',
     introDialogues: [
@@ -119,8 +132,9 @@ const LEVELS = {
     subtitle: 'Tragedi Ruang Kerja Tengah Malam',
     thumb: '/tkp-pembunuhan.png',
     tkpImg: '/tkp-pembunuhan.png',
-    hasVideoIntro: false,
-    videoSrc: '',
+    hasVideoIntro: true,
+    videoSrc: '/pembunuhan.mp4',
+    videoBadge: 'REKAMAN CCTV • RUANG KERJA TENGAH MALAM',
     shortDesc:
       'Pengusaha Hendra Kusuma ditemukan tewas di ruang kerjanya saat hujan deras. Ungkap pembunuhnya lewat jejak darah di TKP!',
     introDialogues: [
@@ -128,7 +142,7 @@ const LEVELS = {
         speaker: 'Inspektur Raka',
         role: 'Detektif Kriminal',
         side: 'left',
-        text: 'Kasus berat, Investigator! Tengah malam tadi pengusaha Hendra Kusuma ditemukan tewas di ruang kerja pribadinya. Pintu terkunci dari dalam, dan surat wasiat barunya nyaris habis dibakar.',
+        text: 'Rekaman tadi sangat mengejutkan, Investigator! Tengah malam tadi pengusaha Hendra Kusuma ditemukan tewas di ruang kerja pribadinya, dan surat wasiat barunya nyaris habis dibakar.',
       },
       {
         speaker: 'Dr. Maya',
@@ -220,7 +234,6 @@ const LEVELS = {
 };
 
 export default function ForensicGame({ onBackToMenu }) {
-  // Progres permanen tersimpan di localStorage agar tetap terbuka meski keluar ke Materi
   const [level1Solved, setLevel1Solved] = useState(() => {
     try {
       return localStorage.getItem(STORAGE_LVL1_KEY) === 'true';
@@ -236,6 +249,7 @@ export default function ForensicGame({ onBackToMenu }) {
     }
   });
 
+  const [muted, setMuted] = useState(() => isSoundMuted());
   const [currentLevelId, setCurrentLevelId] = useState(1);
   // 'level_select' | 'video_intro' | 'intro' | 'tablet' | 'scene_tkp' | 'scene_lab' | 'scene_identify' | 'solved'
   const [view, setView] = useState('level_select');
@@ -264,7 +278,7 @@ export default function ForensicGame({ onBackToMenu }) {
   const [labStep, setLabStep] = useState(1);
   const [labFeedback, setLabFeedback] = useState(null);
   const [wrongCardId, setWrongCardId] = useState(null);
-  const [pipettePhase, setPipettePhase] = useState('idle'); // 'idle' | 'moving' | 'dropping' | 'done'
+  const [pipettePhase, setPipettePhase] = useState('idle');
   const [isRunningPCR, setIsRunningPCR] = useState(false);
   const [pcrProgress, setPcrProgress] = useState(0);
 
@@ -276,8 +290,14 @@ export default function ForensicGame({ onBackToMenu }) {
 
   const activeLevel = LEVELS[currentLevelId];
 
-  // Memulai level (reset state sesi untuk level yang dipilih)
+  const handleToggleMute = () => {
+    const next = toggleSoundMute();
+    setMuted(next);
+    if (!next) playClick();
+  };
+
   const startLevel = (lvlId) => {
+    playClick();
     const cfg = LEVELS[lvlId];
     setCurrentLevelId(lvlId);
     setIntroIdx(0);
@@ -334,9 +354,10 @@ export default function ForensicGame({ onBackToMenu }) {
     return () => clearTimeout(t);
   }, [totalScore, displayScore]);
 
-  // Simpan progres saat level selesai + confetti
+  // Simpan progres saat level selesai + fanfare + confetti
   useEffect(() => {
     if (view === 'solved') {
+      playCaseSolved();
       confetti({ particleCount: 160, spread: 90, origin: { y: 0.55 } });
       try {
         if (currentLevelId === 1) {
@@ -373,6 +394,7 @@ export default function ForensicGame({ onBackToMenu }) {
     const newCombo = now - lastClickTime < 5000 ? Math.min(6, combo + 1) : 1;
     const pts = 10000 * newCombo;
 
+    playClueFound(newCombo);
     setCombo(newCombo);
     setLastClickTime(now);
     setTotalScore((prev) => prev + pts);
@@ -381,6 +403,7 @@ export default function ForensicGame({ onBackToMenu }) {
       if (next.length === activeLevel.hiddenItems.length) {
         setTkpDone(true);
         setStars((s) => Math.max(s, 1));
+        setTimeout(() => playSuccess(), 280);
       }
       return next;
     });
@@ -392,6 +415,7 @@ export default function ForensicGame({ onBackToMenu }) {
 
   const handleMisclick = (e) => {
     if (tkpDone) return;
+    playError();
     const rect = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 100;
     const y = ((e.clientY - rect.top) / rect.height) * 100;
@@ -406,6 +430,7 @@ export default function ForensicGame({ onBackToMenu }) {
     if (hintCooldown) return;
     const remaining = activeLevel.hiddenItems.filter((i) => !foundIds.includes(i.id));
     if (remaining.length === 0) return;
+    playRadar();
     setHintId(remaining[0].id);
     setHintCooldown(true);
     setTimeout(() => setHintCooldown(false), 5000);
@@ -423,24 +448,33 @@ export default function ForensicGame({ onBackToMenu }) {
 
   const handleStartPipette = () => {
     if (pipettePhase !== 'idle') return;
+    playClick();
     setPipettePhase('moving');
-    setTimeout(() => setPipettePhase('dropping'), 650);
+    setTimeout(() => {
+      setPipettePhase('dropping');
+      playDroplet();
+    }, 650);
     setTimeout(() => {
       setPipettePhase('done');
+      playSuccess();
       setTotalScore((p) => p + 15000);
       notifyLab('success', 'Ekstraksi berhasil! Tetesan DNA murni telah masuk ke tabung lisis.');
     }, 1500);
   };
 
   const startPCRAnimation = () => {
+    playPcrBeep(740);
     setIsRunningPCR(true);
     setPcrProgress(0);
     let p = 0;
     const interval = setInterval(() => {
       p += 5;
       setPcrProgress(p);
+      if (p === 35) playPcrBeep(880);
+      if (p === 70) playPcrBeep(1040);
       if (p >= 100) {
         clearInterval(interval);
+        playSuccess();
         setTimeout(() => {
           setIsRunningPCR(false);
           setTotalScore((s) => s + 20000);
@@ -496,8 +530,8 @@ export default function ForensicGame({ onBackToMenu }) {
     },
   };
 
-  // Tombol kiri atas HUD menyesuaikan halaman aktif
   const handleBackNav = () => {
+    playClick();
     if (view === 'level_select') onBackToMenu();
     else if (view === 'video_intro' || view === 'intro' || view === 'tablet' || view === 'solved') {
       setView('level_select');
@@ -554,32 +588,48 @@ export default function ForensicGame({ onBackToMenu }) {
           </div>
         </div>
 
-        {view !== 'level_select' && (
-          <div className="flex items-center gap-3">
-            {view === 'scene_tkp' && (
-              <motion.div
-                key={combo}
-                initial={{ scale: 1.35 }}
-                animate={{ scale: 1 }}
-                className="bg-blue-950 border border-blue-400/60 px-2.5 py-1 rounded text-xs font-black text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.4)]"
-              >
-                COMBO x{combo}
-              </motion.div>
-            )}
-            <div className="bg-slate-950 border border-amber-500/50 px-3 py-1 rounded flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase text-amber-400">Score</span>
-              <span className="text-sm font-black text-white tabular-nums">
-                {displayScore.toLocaleString()}
-              </span>
-            </div>
-          </div>
-        )}
+        <div className="flex items-center gap-2.5">
+          {/* Tombol Toggle SFX */}
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={handleToggleMute}
+            className={`px-2.5 py-1.5 rounded border text-[11px] font-mono font-bold transition-colors ${
+              muted
+                ? 'bg-slate-900 border-slate-700 text-slate-500'
+                : 'bg-cyan-950/70 border-cyan-500/40 text-cyan-300'
+            }`}
+          >
+            {muted ? 'SFX OFF' : 'SFX ON'}
+          </motion.button>
+
+          {view !== 'level_select' && (
+            <>
+              {view === 'scene_tkp' && (
+                <motion.div
+                  key={combo}
+                  initial={{ scale: 1.35 }}
+                  animate={{ scale: 1 }}
+                  className="bg-blue-950 border border-blue-400/60 px-2.5 py-1 rounded text-xs font-black text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.4)]"
+                >
+                  COMBO x{combo}
+                </motion.div>
+              )}
+              <div className="bg-slate-950 border border-amber-500/50 px-3 py-1 rounded flex items-center gap-2">
+                <span className="text-[10px] font-bold uppercase text-amber-400">Score</span>
+                <span className="text-sm font-black text-white tabular-nums">
+                  {displayScore.toLocaleString()}
+                </span>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* === MAIN STAGE === */}
       <div className="relative min-h-[480px]">
         <AnimatePresence mode="wait">
-          {/* 0. LAYAR PILIHAN LEVEL (LEVEL 1 & LEVEL 2) */}
+          {/* 0. LAYAR PILIHAN LEVEL */}
           {view === 'level_select' && (
             <motion.div
               key="level_select"
@@ -636,12 +686,8 @@ export default function ForensicGame({ onBackToMenu }) {
                       </span>
                     </div>
                     <div className="p-5">
-                      <h3 className="text-xl font-black text-white mb-1">
-                        {LEVELS[1].title}
-                      </h3>
-                      <p className="text-xs font-bold text-amber-300/90 mb-2">
-                        {LEVELS[1].subtitle}
-                      </p>
+                      <h3 className="text-xl font-black text-white mb-1">{LEVELS[1].title}</h3>
+                      <p className="text-xs font-bold text-amber-300/90 mb-2">{LEVELS[1].subtitle}</p>
                       <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                         {LEVELS[1].shortDesc}
                       </p>
@@ -654,7 +700,7 @@ export default function ForensicGame({ onBackToMenu }) {
                   </div>
                 </motion.button>
 
-                {/* KARTU LEVEL 2 (TERKUNCI SEBELUM LEVEL 1 SELESAI) */}
+                {/* KARTU LEVEL 2 */}
                 <motion.button
                   whileHover={level1Solved ? { y: -5, scale: 1.01 } : {}}
                   whileTap={level1Solved ? { scale: 0.985 } : {}}
@@ -709,12 +755,8 @@ export default function ForensicGame({ onBackToMenu }) {
                       )}
                     </div>
                     <div className={`p-5 ${!level1Solved ? 'opacity-60' : ''}`}>
-                      <h3 className="text-xl font-black text-white mb-1">
-                        {LEVELS[2].title}
-                      </h3>
-                      <p className="text-xs font-bold text-rose-300/90 mb-2">
-                        {LEVELS[2].subtitle}
-                      </p>
+                      <h3 className="text-xl font-black text-white mb-1">{LEVELS[2].title}</h3>
+                      <p className="text-xs font-bold text-rose-300/90 mb-2">{LEVELS[2].subtitle}</p>
                       <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                         {LEVELS[2].shortDesc}
                       </p>
@@ -740,10 +782,10 @@ export default function ForensicGame({ onBackToMenu }) {
             </motion.div>
           )}
 
-          {/* 0B. SCENE VIDEO KECELAKAAN PESAWAT (KHUSUS LEVEL 1 SEBELUM DIALOG) */}
+          {/* 0B. SCENE VIDEO INTRO (LEVEL 1: PESAWAT JATUH & LEVEL 2: PEMBUNUHAN) */}
           {view === 'video_intro' && (
             <motion.div
-              key="video_intro"
+              key={`video_intro_${currentLevelId}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -753,13 +795,16 @@ export default function ForensicGame({ onBackToMenu }) {
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
                   <span className="text-xs font-mono font-bold uppercase tracking-widest text-red-400">
-                    REKAMAN KEJADIAN • SEKTOR SELATAN
+                    {activeLevel.videoBadge}
                   </span>
                 </div>
                 <motion.button
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.96 }}
-                  onClick={() => setView('intro')}
+                  onClick={() => {
+                    playClick();
+                    setView('intro');
+                  }}
                   className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow"
                 >
                   Lanjut ke Briefing ▶
@@ -769,6 +814,7 @@ export default function ForensicGame({ onBackToMenu }) {
               <div className="relative w-full aspect-video rounded-xl overflow-hidden border-2 border-slate-700 bg-black flex items-center justify-center shadow-2xl">
                 {!videoError ? (
                   <video
+                    key={activeLevel.videoSrc}
                     src={activeLevel.videoSrc}
                     autoPlay
                     playsInline
@@ -783,14 +829,17 @@ export default function ForensicGame({ onBackToMenu }) {
                       File Video Belum Ditemukan
                     </p>
                     <p className="text-xs text-slate-300 leading-relaxed mb-4">
-                      Simpan video kecelakaan pesawat kamu di folder{' '}
+                      Simpan video Level {currentLevelId} kamu di folder{' '}
                       <code className="bg-slate-800 px-1.5 py-0.5 rounded text-cyan-300">
-                        public/kecelakaan-pesawat.mp4
+                        public{activeLevel.videoSrc}
                       </code>{' '}
                       lalu refresh browser.
                     </p>
                     <button
-                      onClick={() => setView('intro')}
+                      onClick={() => {
+                        playClick();
+                        setView('intro');
+                      }}
                       className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold"
                     >
                       Lanjut ke Percakapan →
@@ -824,14 +873,16 @@ export default function ForensicGame({ onBackToMenu }) {
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  onClick={() => setView('tablet')}
+                  onClick={() => {
+                    playClick();
+                    setView('tablet');
+                  }}
                   className="text-xs font-bold text-slate-200 hover:text-white px-3 py-1.5 rounded bg-slate-900/80 border border-slate-600"
                 >
                   SKIP ⏭
                 </motion.button>
               </div>
 
-              {/* Potret Karakter */}
               <div className="flex justify-around items-end my-4 z-10">
                 <motion.div
                   animate={
@@ -880,7 +931,6 @@ export default function ForensicGame({ onBackToMenu }) {
                 </motion.div>
               </div>
 
-              {/* Kotak Dialog Typewriter */}
               <motion.div
                 key={`${currentLevelId}-${introIdx}`}
                 initial={{ opacity: 0, y: 12 }}
@@ -903,6 +953,7 @@ export default function ForensicGame({ onBackToMenu }) {
                     whileHover={{ scale: 1.04 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => {
+                      playClick();
                       if (introIdx < activeLevel.introDialogues.length - 1) setIntroIdx(introIdx + 1);
                       else setView('tablet');
                     }}
@@ -945,7 +996,10 @@ export default function ForensicGame({ onBackToMenu }) {
                   transition={{ delay: 0.05 }}
                   whileHover={{ y: -5, scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  onClick={() => setView('scene_tkp')}
+                  onClick={() => {
+                    playClick();
+                    setView('scene_tkp');
+                  }}
                   className={`rounded-xl border-2 text-left overflow-hidden transition-colors flex flex-col justify-between ${
                     tkpDone
                       ? 'bg-emerald-950/30 border-emerald-500/60'
@@ -976,7 +1030,10 @@ export default function ForensicGame({ onBackToMenu }) {
                   whileHover={tkpDone ? { y: -5, scale: 1.02 } : {}}
                   whileTap={tkpDone ? { scale: 0.98 } : {}}
                   disabled={!tkpDone}
-                  onClick={() => setView('scene_lab')}
+                  onClick={() => {
+                    playClick();
+                    setView('scene_lab');
+                  }}
                   className={`rounded-xl border-2 text-left overflow-hidden transition-colors flex flex-col justify-between ${
                     labDone
                       ? 'bg-emerald-950/30 border-emerald-500/60'
@@ -1006,7 +1063,10 @@ export default function ForensicGame({ onBackToMenu }) {
                   whileHover={labDone ? { y: -5, scale: 1.02 } : {}}
                   whileTap={labDone ? { scale: 0.98 } : {}}
                   disabled={!labDone}
-                  onClick={() => setView('scene_identify')}
+                  onClick={() => {
+                    playClick();
+                    setView('scene_identify');
+                  }}
                   className={`rounded-xl border-2 text-left overflow-hidden transition-colors flex flex-col justify-between ${
                     labDone
                       ? 'bg-slate-900 border-cyan-400 shadow-[0_0_25px_rgba(34,211,238,0.25)]'
@@ -1155,6 +1215,7 @@ export default function ForensicGame({ onBackToMenu }) {
                       whileTap={{ scale: 0.95 }}
                       onClick={(e) => {
                         e.stopPropagation();
+                        playClick();
                         setView('scene_lab');
                       }}
                       className="px-7 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-sm shadow-lg"
@@ -1270,10 +1331,12 @@ export default function ForensicGame({ onBackToMenu }) {
                       whileTap={{ scale: 0.97 }}
                       onClick={() => {
                         if (s.isCorrect) {
+                          playSuccess();
                           setTotalScore((p) => p + 15000);
                           notifyLab('success', activeLevel.labStep1Success);
                           setTimeout(() => setLabStep(2), 950);
                         } else {
+                          playError();
                           triggerWrongCard(s.id);
                           setTotalScore((p) => Math.max(0, p - 2000));
                           notifyLab('error', activeLevel.labStep1Error);
@@ -1299,7 +1362,7 @@ export default function ForensicGame({ onBackToMenu }) {
                 </div>
               )}
 
-              {/* TAHAP 2: POV ATLM — ANIMASI TANGAN MIKROPIPET */}
+              {/* TAHAP 2: POV ATLM */}
               {labStep === 2 && (
                 <motion.div
                   initial={{ opacity: 0, scale: 0.96 }}
@@ -1403,7 +1466,10 @@ export default function ForensicGame({ onBackToMenu }) {
                       whileHover={pipettePhase === 'done' ? { scale: 1.04 } : {}}
                       whileTap={pipettePhase === 'done' ? { scale: 0.96 } : {}}
                       disabled={pipettePhase !== 'done'}
-                      onClick={() => setLabStep(3)}
+                      onClick={() => {
+                        playClick();
+                        setLabStep(3);
+                      }}
                       className={`px-7 py-2.5 rounded-xl font-bold text-sm ${
                         pipettePhase === 'done'
                           ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-lg'
@@ -1434,7 +1500,10 @@ export default function ForensicGame({ onBackToMenu }) {
                   <Reorder.Group
                     axis="y"
                     values={orderedSteps}
-                    onReorder={setOrderedSteps}
+                    onReorder={(next) => {
+                      playClick();
+                      setOrderedSteps(next);
+                    }}
                     className="space-y-3 mb-6"
                   >
                     {orderedSteps.map((st, idx) => (
@@ -1482,10 +1551,12 @@ export default function ForensicGame({ onBackToMenu }) {
                       onClick={() => {
                         const ok = correctOrder.every((v, i) => v === orderedSteps[i]);
                         if (ok) {
+                          playSuccess();
                           setTotalScore((p) => p + 20000);
                           notifyLab('success', 'Urutan tahapan DNA tepat!');
                           setTimeout(() => setLabStep(4), 850);
                         } else {
+                          playError();
                           triggerWrongCard('order');
                           setTotalScore((p) => Math.max(0, p - 2000));
                           notifyLab('error', 'Urutan belum tepat! (Ekstraksi → Kuantifikasi → PCR → Elektroforesis)');
@@ -1534,6 +1605,7 @@ export default function ForensicGame({ onBackToMenu }) {
                         if (m.id === 'PCR') {
                           startPCRAnimation();
                         } else {
+                          playError();
                           triggerWrongCard(m.id);
                           setTotalScore((p) => Math.max(0, p - 2000));
                           notifyLab('error', 'Bukan metode amplifikasi DNA. Coba pilih alat lainnya!');
@@ -1606,7 +1678,7 @@ export default function ForensicGame({ onBackToMenu }) {
             </motion.div>
           )}
 
-          {/* 5. IDENTIFIKASI KORBAN / TERSANGKA (RS FORENSIK) */}
+          {/* 5. IDENTIFIKASI KORBAN / TERSANGKA */}
           {view === 'scene_identify' && (
             <motion.div
               key="identify"
@@ -1706,6 +1778,7 @@ export default function ForensicGame({ onBackToMenu }) {
                           setStars(3);
                           setView('solved');
                         } else {
+                          playError();
                           triggerWrongCard(cand.id);
                           setWrongCandidate(cand.name);
                           setTotalScore((p) => Math.max(0, p - 5000));
@@ -1824,7 +1897,10 @@ export default function ForensicGame({ onBackToMenu }) {
                 <motion.button
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.96 }}
-                  onClick={() => setView('level_select')}
+                  onClick={() => {
+                    playClick();
+                    setView('level_select');
+                  }}
                   className="px-7 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm"
                 >
                   Pilih Level
@@ -1832,7 +1908,10 @@ export default function ForensicGame({ onBackToMenu }) {
                 <motion.button
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.96 }}
-                  onClick={onBackToMenu}
+                  onClick={() => {
+                    playClick();
+                    onBackToMenu();
+                  }}
                   className="px-7 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 font-bold text-sm"
                 >
                   Menu Utama
