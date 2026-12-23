@@ -1471,7 +1471,7 @@ export default function App() {
                           Dosen Pembimbing
                         </p>
                         <p className="text-slate-200 font-semibold mt-0.5">
-                          Dr. Patricia Gita Naully, S.Si., M.Si dan Fini Ainun Qolbi Wasdili, S.Si., M.Si
+                          Dr. Patricia Gita Naully, S.Si., M.Si & Fini Ainun Qolbi Wasdili, S.Si., M.Si
                         </p>
                       </div>
                       <div className="border-t border-slate-800 pt-3">
