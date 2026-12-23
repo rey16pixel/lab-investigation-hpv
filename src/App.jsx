@@ -1545,7 +1545,7 @@ export default function App() {
 
           <div className="text-xs sm:text-sm space-y-1 leading-relaxed text-left">
             <p>
-              <span className="text-slate-500 font-semibold">Dosen pembimbing:</span> Dr. Patricia Gita Naully, S.Si., M.Si dan Fini Ainun Qolbi Wasdili, S.Si., M.Si
+              <span className="text-slate-500 font-semibold">Dosen pembimbing:</span> Dr. Patricia Gita Naully, S.Si., M.Si &amp; Fini Ainun Qolbi Wasdili, S.Si., M.Si
             </p>
             <p>
               <span className="text-slate-500 font-semibold">Tim:</span> Ai Carwanti G, Fauziah Nurjanah, Nur Fitri Angriyani, Siti Nur Rahma, Siti Sipa Awaliah
